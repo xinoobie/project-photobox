@@ -19,6 +19,17 @@ logger = get_logger("xinoobie.main")
 
 def main():
     """Application entry point."""
+    # Auto-update: check/stage a newer build if a manifest URL is configured.
+    # Inert (instant) when no URL is set; never blocks or raises offline.
+    try:
+        from app_core.updater import AutoUpdater
+        if config.update_settings.get("auto_check", True):
+            staged = AutoUpdater().run()
+            if staged:
+                logger.info("Update staged for next launch: %s", staged)
+    except Exception as exc:  # updates must never stop the booth
+        logger.warning("Auto-update check skipped: %s", exc)
+
     # Create Qt application
     app = QApplication(sys.argv)
     app.setApplicationName(config.app_name)

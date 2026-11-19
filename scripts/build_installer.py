@@ -1,112 +1,99 @@
 """Build script — create a Windows installer (NSIS) for the kiosk app.
 
-Requires NSIS (Nullsoft Scriptable Install System) installed and on ``PATH``,
-plus the built executable (``dist/XinoobiePhotobooth.exe``).
+Requires NSIS (``makensis.exe``) and a prior PyInstaller build
+(``scripts/build_app.py``). Packages the one-folder bundle
+``dist/XinoobiePhotobooth/`` into ``dist/XinoobiePhotobooth-Setup-<version>.exe``.
 
 Run from the project root:
 
-    python scripts/build_installer.py [--arch x86|amd64] [--prefix "Xinoobie Photobooth"]
+    python scripts/build_installer.py [--version 1.0.0] [--name XinoobiePhotobooth]
 
-Output: ``dist/XinoobiePhotobooth-Setup-<version>.exe`` (or -Portable.exe).
+If NSIS is not installed the script still validates the bundle and reports how
+to install NSIS (``winget install NSIS.NSIS``), leaving ``scripts/installer.nsi``
+ready to compile.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
-import platform
 import subprocess
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DIST = PROJECT_ROOT / "dist"
-VERTION_FILE = PROJECT_ROOT / "src" / "app_core" / "config.py"
-
-# NSIS defaults
-NSIS_DEFAULT = r"C:\Program Files\NSIS"
-CMAKE_DEFAULT = r"C:\Program Files\CMake\bin"
+NSI_SCRIPT = PROJECT_ROOT / "scripts" / "installer.nsi"
 
 
-def read_version() -> str:
-    """Best-effort project version string."""
-    # Full version is loaded lazily from version info in setup.py / git tags.
-    try:
-        return os.environ.get("XINOBIE_VERSION", "1.0.0")
-    except Exception:
-        return "1.0.0"
-
-
-def nsis_path() -> str:
-    """Locate the NSIS ``makensis.exe``."""
+def nsis_path() -> str | None:
+    """Locate ``makensis.exe``; return None if NSIS is not installed."""
     candidates = [
         os.environ.get("NSIS"),
-        os.environ.get("ProgramFiles(x86)"),
-        os.environ.get("ProgramW6432"),
-        "C:\\Program Files (x86)\\NSIS",
-        "C:\\Program Files\\NSIS",
+        r"C:\Program Files (x86)\NSIS",
+        r"C:\Program Files\NSIS",
     ]
     for c in candidates:
-        if c and os.path.isdir(c):
+        if c and Path(c).is_dir():
             exe = Path(c) / "makensis.exe"
             if exe.exists():
                 return str(exe)
-    return "makensis"  # fall back to PATH
+    # Fall back to PATH.
+    from shutil import which
+    return which("makensis")
 
 
-def run(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
-    print(f"$ {' '.join(cmd)}")
-    result = subprocess.run(cmd, text=True, capture_output=True)
+def find_bundle(name: str) -> Path:
+    """Return the one-folder bundle directory produced by build_app.py."""
+    bundle = DIST / name
+    if bundle.is_dir() and (bundle / f"{name}.exe").exists():
+        return bundle
+    raise SystemExit(
+        f"No built bundle found at {bundle}. Run scripts/build_app.py first."
+    )
+
+
+def build_installer(*, name: str = "XinoobiePhotobooth", version: str = "1.0.0") -> None:
+    bundle = find_bundle(name)
+    print(f"Bundle: {bundle}")
+    if not NSI_SCRIPT.exists():
+        raise SystemExit(f"NSIS script missing: {NSI_SCRIPT}")
+
+    makensis = nsis_path()
+    if makensis is None:
+        print("\nNSIS (makensis.exe) is not installed.")
+        print("Install it with:  winget install NSIS.NSIS")
+        print(f"The installer script is ready: {NSI_SCRIPT}")
+        print(f"After installing NSIS, re-run this script to produce "
+              f"{DIST / (name + '-Setup-' + version + '.exe')}")
+        raise SystemExit(2)
+
+    cmd = [
+        makensis,
+        f"/DAPP_NAME={name}",
+        f"/DAPP_VERSION={version}",
+        f"/DBUNDLE_DIR={DIST}",
+        str(NSI_SCRIPT),
+    ]
+    print(f"$ {' '.join(cmd)}", flush=True)
+    result = subprocess.run(cmd, cwd=PROJECT_ROOT, text=True, capture_output=True)
     if result.stdout:
         print(result.stdout)
     if result.stderr:
         print(result.stderr, file=sys.stderr)
-    if check and result.returncode != 0:
-        raise SystemExit(f"Command failed with exit code {result.returncode}")
-    return result
+    if result.returncode != 0:
+        raise SystemExit(f"makensis failed with exit code {result.returncode}")
 
-
-def build_installer(
-    arch: str = "amd64",
-    name: str = "XinoobiePhotobooth",
-    version: str = "1.0.0",
-    onefile: bool = True,
-) -> None:
-    if not DIST.exists():
-        raise SystemExit("No built executable found in dist/. Run build_app.py first.")
-
-    # Choose output filename.
-    exe = next(DIST.glob("*.exe"), None)
-    if exe is None:
-        raise SystemExit("No EXE found under dist/.")
-    exe_name = exe.name
-
-    # NSIS script lives next to this file.
-    installer_script = PROJECT_ROOT / "scripts" / "installer.nsi"
-
-    # Determine target directory hint from arch.
-    if arch == "x86":
-        sys_prefix = "x86"
+    setup = DIST / f"{name}-Setup-{version}.exe"
+    if setup.exists():
+        print(f"\nInstaller built: {setup} ({setup.stat().st_size / 1e6:.1f} MB)")
     else:
-        sys_prefix = "x64"
-
-    cmd = [
-        nsis_path(),
-        str(installer_script),
-        f"INSTDIR={DIST}",
-        f"APP_NAME={name}",
-        f"APP_VERSION={version}",
-        f"EXE={exe_name}",
-        f"ARCH={sys_prefix}",
-    ]
-    run(cmd)
-    print("\nInstaller built in dist/ (see makensis output above).")
+        print("\nmakensis finished; check output above for the installer path.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build the Windows NSIS installer.")
-    parser.add_argument("--arch", choices=["x86", "amd64"], default="amd64")
     parser.add_argument("--name", default="XinoobiePhotobooth")
     parser.add_argument("--version", default="1.0.0")
     args = parser.parse_args()
-    build_installer(arch=args.arch, name=args.name, version=args.version)
+    build_installer(name=args.name, version=args.version)

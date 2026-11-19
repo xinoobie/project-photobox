@@ -35,28 +35,27 @@ echo.
 
 if not exist "%DEST%" mkdir "%DEST%"
 
-REM 1) Create a throwaway venv and install dependencies.
-set "VENV=%TEMP%\xinoobie-portable-venv-%RANDOM%"
+REM 1) Create a self-contained venv INSIDE the portable folder and install deps.
+set "VENV=%DEST%\venv"
 if exist "%VENV%" rmdir /s /q "%VENV%"
 python -m venv "%VENV%"
 call "%VENV%\Scripts\activate.bat"
 pip install --quiet --upgrade pip
-pip install --quiet -r "%PSScript_ROOT%\requirements.txt"
+pip install --quiet -r "%PSScriptRoot%\requirements.txt"
 
 REM 2) Copy the app + config + assets into the destination folder.
-xcopy /E /I /Y "%PSScript_ROOT%\src"  "%DEST%\src"
-xcopy /E /I /Y "%PSScript_ROOT%\config" "%DEST%\config"
-xcopy /E /I /Y "%PSScript_ROOT%\assets" "%DEST%\assets"
-xcopy /E /I /Y "%PSScript_ROOT%\data"  "%DEST%\data"   2>nul
-xcopy /E /I /Y "%PSScript_ROOT%\logs"  "%DEST%\logs"   2>nul
+xcopy /E /I /Y "%PSScriptRoot%\src"  "%DEST%\src"
+xcopy /E /I /Y "%PSScriptRoot%\config" "%DEST%\config"
+xcopy /E /I /Y "%PSScriptRoot%\assets" "%DEST%\assets"
+xcopy /E /I /Y "%PSScriptRoot%\data"  "%DEST%\data"   2>nul
+xcopy /E /I /Y "%PSScriptRoot%\logs"  "%DEST%\logs"   2>nul
 
-REM 3) Add a launcher that points the app at the portable config/data.
+REM 3) Add a launcher that runs entirely from the portable folder (%~dp0).
 (
 echo @echo off
-echo set "XINOBIE_CONFIG=%~dp0config\config.json"
-echo set "XINOBIE_DATA=%~dp0data"
-echo set "XINOBIE_ASSETS=%~dp0assets"
-echo "%VENV%\Scripts\python.exe" "%PSScript_ROOT%\src\main.py"
+echo set "DATA_DIR=%%~dp0data"
+echo set "XINOBIE_ASSETS=%%~dp0assets"
+echo "%%~dp0venv\Scripts\python.exe" "%%~dp0src\main.py"
 ) > "%DEST%\xinoobie_kiosk.bat"
 
 echo.

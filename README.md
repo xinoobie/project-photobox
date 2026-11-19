@@ -175,10 +175,19 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
   (`image_processing_engine/beauty.py`) shared by the live camera preview, filter
   thumbnails and the final saved photo, so preview == output. Selectable before
   capture; originals kept, filtered result saved as a separate file.
-- **Phase 7 — Commercial Release** (IN PROGRESS):
-  - scripts/build_app.py — PyInstaller one-file build.
-  - scripts/build_installer.py — NSIS Windows installer builder.
-  - scripts/create_portable.bat — portable (no-install) build script.
+- **Phase 7 — Commercial Release** (COMPLETE):
+  - scripts/build_app.py — PyInstaller build (one-folder default, `--onefile`
+    option). **Verified:** produces `dist/XinoobiePhotobooth/XinoobiePhotobooth.exe`
+    (≈299 MB bundle) that launches and runs the full customer flow standalone.
+  - scripts/build_installer.py + scripts/installer.nsi — NSIS Windows installer.
+    **Verified:** compiles `dist/XinoobiePhotobooth-Setup-1.0.0.exe` (≈88 MB,
+    LZMA) with shortcuts, registry entries and uninstaller (NSIS 3.13).
+  - scripts/create_portable.bat — self-contained portable build (venv + source +
+    config/assets in one folder, launcher runs entirely from `%~dp0`).
+  - app_core/updater.py — auto-update architecture: manifest check → version
+    compare → download → SHA-256 verify → stage pending update → apply on next
+    launch. Offline-safe (inert when no `update.manifest_url`); wired into
+    `main.py` startup. 19 tests.
   - scripts/generate_license.py — licence file generator.
 
 ### Run the backend + dashboard
@@ -194,7 +203,7 @@ npm install
 npm run dev
 ```
 
-Tests: `venv2\Scripts\python -m pytest tests/ -q` (145 passing).
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (164 passing).
 
 ## License & Copyright
 

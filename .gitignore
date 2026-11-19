@@ -15,6 +15,7 @@ __pycache__/
 # Build and test artifacts
 build/
 dist/
+*.spec
 .pytest_cache/
 .coverage
 htmlcov/
