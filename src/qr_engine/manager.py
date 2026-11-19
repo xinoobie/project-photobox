@@ -107,16 +107,16 @@ class QRManager:
         qr.make(fit=True)
 
         img = qr.make_image(fill_color="#3B82F6", back_color="white")
-        buf = os.path.join(config.data_dir, "qr_cache")
-        ensure_dir(buf)
 
         if file_path:
+            # Ensure the destination directory exists before saving
+            parent = os.path.dirname(os.path.abspath(file_path))
+            ensure_dir(parent)
             img.save(file_path)
             logger.info("QR code saved: %s", file_path)
             return file_path
 
-        # Return as bytes
-        import io
+        # Fallback: save to the in-app QR cache.
         buf = os.path.join(config.data_dir, "qr_cache")
         ensure_dir(buf)
         fname = f"qr_{uuid.uuid4().hex[:8]}.png"

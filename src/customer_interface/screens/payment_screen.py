@@ -12,6 +12,8 @@ from ..widgets import GlassCard, OptionCard, OptionGroup, QRWidget, icon_pixmap
 from .base_screen import BaseScreen
 from .package_screen import rupiah
 
+from payment_engine import PaymentManager
+
 config = Config.instance()
 
 METHODS = [("cash", "Cash (Tunai)"), ("qr", "QRIS"), ("wallet", "E-Wallet"), ("card", "Payment Gateway")]
@@ -115,4 +117,18 @@ class PaymentScreen(BaseScreen):
         text = self._amount_input.text().replace(",", "").replace(".", "").strip()
         self._amount = float(text) if (self._amount_input.isVisible() and text.isdigit()) else price
         self.logger.info("Payment confirmed: %s %s", self._selected_method, self._amount)
+
+        # Record the transaction on the payment engine, then move to printing.
+        pm = PaymentManager()
+        session_id = getattr(self.main_window(), "session_id", "S-UNKNOWN")
+        method_id = self._selected_method.lower().replace(" ", "_")
+        txn = pm.create_transaction(
+            session_id=session_id,
+            package_name=(self._package or {}).get("name", "Default"),
+            amount=self._amount,
+            payment_method=method_id,
+        )
+        pm.verify_payment(txn.id, self._amount)
+        self.logger.info("Payment recorded: %s (status=%s)", txn.id, txn.status)
+
         self.go("printing")
