@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
@@ -10,12 +10,20 @@ import Analytics from "./pages/Analytics";
 import Vouchers from "./pages/Vouchers";
 import Delivery from "./pages/Delivery";
 import Login from "./pages/Login";
+import Users from "./pages/Users";
+import Settings from "./pages/Settings";
+
+function Protected() {
+  const token = localStorage.getItem("admin_token");
+  if (!token) return <Navigate to="/login" replace />;
+  return <Layout />;
+}
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route element={<Layout />}>
+      <Route element={<Protected />}>
         <Route index element={<Dashboard />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="sessions" element={<Sessions />} />
@@ -25,6 +33,8 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="vouchers" element={<Vouchers />} />
         <Route path="delivery" element={<Delivery />} />
+        <Route path="users" element={<Users />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Dashboard />} />
     </Routes>

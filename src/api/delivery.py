@@ -21,6 +21,8 @@ from qr_engine import QRManager
 from qr_engine.store import DeliveryStore
 from storage_engine.cloud import LocalCloudProvider, base_url, get_cloud_provider
 from storage_engine.upload_queue import UploadQueue
+from api.auth import require_admin, require_operator
+from fastapi import Depends
 
 router = APIRouter()
 
@@ -140,36 +142,36 @@ def serve_cloud_file(key: str):
 
 # ── admin: galleries + upload queue ─────────────────────────────────────────
 
-@router.get("/api/galleries")
+@router.get("/api/galleries", dependencies=[Depends(require_operator)])
 def list_galleries():
     return [_metadata(g) for g in
             (_qr._from_record(r) for r in _store.all_galleries())]
 
 
-@router.post("/api/gallery/{gallery_id}/password")
+@router.post("/api/gallery/{gallery_id}/password", dependencies=[Depends(require_admin)])
 def set_gallery_password(gallery_id: str, payload: SetPasswordRequest):
     if not _qr.set_gallery_password(gallery_id, payload.password):
         raise HTTPException(status_code=404, detail="Gallery not found")
     return {"ok": True}
 
 
-@router.post("/api/gallery/{gallery_id}/deactivate")
+@router.post("/api/gallery/{gallery_id}/deactivate", dependencies=[Depends(require_admin)])
 def deactivate_gallery(gallery_id: str):
     if not _qr.deactivate_gallery(gallery_id):
         raise HTTPException(status_code=404, detail="Gallery not found")
     return {"ok": True}
 
 
-@router.get("/api/upload-queue")
+@router.get("/api/upload-queue", dependencies=[Depends(require_operator)])
 def upload_queue_status():
     return {"stats": _queue.stats(), "items": _store.queue_items()}
 
 
-@router.post("/api/upload-queue/process")
+@router.post("/api/upload-queue/process", dependencies=[Depends(require_admin)])
 def process_upload_queue(drain_all: bool = False):
     return _queue.process_pending(provider=get_cloud_provider(), drain_all=drain_all)
 
 
-@router.post("/api/upload-queue/retry")
+@router.post("/api/upload-queue/retry", dependencies=[Depends(require_admin)])
 def retry_upload_queue():
     return {"reset": _queue.retry_failed()}

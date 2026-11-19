@@ -18,33 +18,9 @@ from typing import Optional
 
 from app_core.config import Config
 from app_core.utils import ensure_dir
+from app_core.security import hash_password, verify_password  # noqa: F401 (re-export)
 
-_PBKDF2_ITERATIONS = 200_000
 _TOKEN_TTL_SECONDS = 60 * 60  # 1 hour default unlock session
-
-
-def hash_password(password: str, *, iterations: int = _PBKDF2_ITERATIONS) -> str:
-    """Return a salted PBKDF2-HMAC-SHA256 hash string (never plaintext)."""
-    salt = secrets.token_bytes(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return f"pbkdf2_sha256${iterations}${salt.hex()}${dk.hex()}"
-
-
-def verify_password(password: str, stored: Optional[str]) -> bool:
-    """Constant-time verification against a stored hash string."""
-    if not stored:
-        return False
-    try:
-        algo, iterations_s, salt_hex, hash_hex = stored.split("$")
-        if algo != "pbkdf2_sha256":
-            return False
-        iterations = int(iterations_s)
-        salt = bytes.fromhex(salt_hex)
-        expected = bytes.fromhex(hash_hex)
-    except (ValueError, AttributeError):
-        return False
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return hmac.compare_digest(dk, expected)
 
 
 def _secret_key() -> bytes:

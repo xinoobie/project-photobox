@@ -39,8 +39,19 @@ app = FastAPI(title="Xinoobie Photobooth API")
 
 # Digital delivery routes (public gallery/download + admin upload queue).
 from api.delivery import router as delivery_router  # noqa: E402
+from api.auth import (  # noqa: E402
+    router as auth_router,
+    seed_auth,
+    require_admin,
+    require_operator,
+)
 
+app.include_router(auth_router)
 app.include_router(delivery_router)
+
+from api.system import router as system_router  # noqa: E402
+
+app.include_router(system_router)
 
 
 @asynccontextmanager
@@ -49,6 +60,7 @@ async def lifespan(app_: FastAPI):
 
     db = Database(config.db_path)
     await db.init_db(create_tables=True)
+    await seed_auth()
     logger.info("API DB initialised: %s", db.engine.url)
     yield
 
@@ -105,7 +117,7 @@ async def health_check():
 
 # ── sessions ────────────────────────────────────────────────────────────────
 
-@app.get("/api/sessions")
+@app.get("/api/sessions", dependencies=[Depends(require_operator)])
 async def list_sessions(
     status: Optional[str] = None,
     limit: int = 50,
@@ -121,7 +133,7 @@ async def list_sessions(
     return [_serialize_session(r) for r in result.scalars().all()]
 
 
-@app.get("/api/sessions/{session_id}")
+@app.get("/api/sessions/{session_id}", dependencies=[Depends(require_operator)])
 async def get_session(
     session_id: str, session: AsyncSession = Depends(_session)
 ):
@@ -138,7 +150,7 @@ async def get_session(
     return _serialize_session(session_row)
 
 
-@app.post("/api/sessions")
+@app.post("/api/sessions", dependencies=[Depends(require_operator)])
 async def create_session(
     payload: "SessionCreate", session: AsyncSession = Depends(_session)
 ):
@@ -158,7 +170,7 @@ async def create_session(
 
 # ── packages ────────────────────────────────────────────────────────────────
 
-@app.get("/api/packages")
+@app.get("/api/packages", dependencies=[Depends(require_operator)])
 async def list_packages(
     enabled_only: bool = True,
     session: AsyncSession = Depends(_session),
@@ -174,7 +186,7 @@ async def list_packages(
     return [p for p in result.scalars().all()]
 
 
-@app.post("/api/packages")
+@app.post("/api/packages", dependencies=[Depends(require_admin)])
 async def create_package(
     payload: schemas.PackageCreate, session: AsyncSession = Depends(_session)
 ):
@@ -193,7 +205,7 @@ async def create_package(
     return package
 
 
-@app.put("/api/packages/{package_id}")
+@app.put("/api/packages/{package_id}", dependencies=[Depends(require_admin)])
 async def update_package(
     package_id: int,
     payload: schemas.PackageUpdate,
@@ -213,7 +225,7 @@ async def update_package(
     return package
 
 
-@app.delete("/api/packages/{package_id}")
+@app.delete("/api/packages/{package_id}", dependencies=[Depends(require_admin)])
 async def delete_package(
     package_id: int, session: AsyncSession = Depends(_session)
 ):
@@ -249,7 +261,7 @@ def _serialize_transaction(row) -> dict:
     }
 
 
-@app.get("/api/transactions")
+@app.get("/api/transactions", dependencies=[Depends(require_operator)])
 async def list_transactions(
     payment_method: Optional[str] = None,
     status: Optional[str] = None,
@@ -267,7 +279,7 @@ async def list_transactions(
     return [_serialize_transaction(t) for t in result.scalars().all()]
 
 
-@app.get("/api/sessions/{session_id}/transactions")
+@app.get("/api/sessions/{session_id}/transactions", dependencies=[Depends(require_operator)])
 async def list_session_transactions(
     session_id: int,
     status: Optional[str] = None,
@@ -286,7 +298,7 @@ async def list_session_transactions(
     return [_serialize_transaction(t) for t in result.scalars().all()]
 
 
-@app.post("/api/transactions/{transaction_id}/verify")
+@app.post("/api/transactions/{transaction_id}/verify", dependencies=[Depends(require_admin)])
 async def verify_transaction(
     transaction_id: int,
     amount_received: float,
@@ -310,7 +322,7 @@ async def verify_transaction(
     return _serialize_transaction(txn)
 
 
-@app.post("/api/transactions/{transaction_id}/refund")
+@app.post("/api/transactions/{transaction_id}/refund", dependencies=[Depends(require_admin)])
 async def refund_transaction(
     transaction_id: int, session: AsyncSession = Depends(_session)
 ):
@@ -331,7 +343,7 @@ async def refund_transaction(
 
 # ── vouchers ────────────────────────────────────────────────────────────────
 
-@app.get("/api/vouchers")
+@app.get("/api/vouchers", dependencies=[Depends(require_operator)])
 async def list_vouchers(
     active_only: bool = True,
     session: AsyncSession = Depends(_session),
@@ -347,7 +359,7 @@ async def list_vouchers(
     return [v for v in result.scalars().all()]
 
 
-@app.post("/api/vouchers")
+@app.post("/api/vouchers", dependencies=[Depends(require_admin)])
 async def create_voucher(
     payload: schemas.VoucherCreate, session: AsyncSession = Depends(_session)
 ):
@@ -370,7 +382,7 @@ async def create_voucher(
     return voucher
 
 
-@app.put("/api/vouchers/{voucher_id}")
+@app.put("/api/vouchers/{voucher_id}", dependencies=[Depends(require_admin)])
 async def update_voucher(
     voucher_id: int,
     payload: schemas.VoucherUpdate,
@@ -392,13 +404,13 @@ async def update_voucher(
 
 # ── hardware ────────────────────────────────────────────────────────────────
 
-@app.get("/api/hardware/cameras")
+@app.get("/api/hardware/cameras", dependencies=[Depends(require_operator)])
 async def list_cameras(session: AsyncSession = Depends(_session)):
     result = await session.execute(select(Camera).where(Camera.is_enabled))
     return [c for c in result.scalars().all()]
 
 
-@app.get("/api/hardware/printers")
+@app.get("/api/hardware/printers", dependencies=[Depends(require_operator)])
 async def list_printers(session: AsyncSession = Depends(_session)):
     result = await session.execute(select(Printer).where(Printer.is_enabled))
     return [p for p in result.scalars().all()]
@@ -406,7 +418,7 @@ async def list_printers(session: AsyncSession = Depends(_session)):
 
 # ── storage ─────────────────────────────────────────────────────────────────
 
-@app.get("/api/storage")
+@app.get("/api/storage", dependencies=[Depends(require_operator)])
 async def storage_usage(session: AsyncSession = Depends(_session)):
     from database.models import DigitalGallery, Session, Transaction
 
@@ -426,7 +438,7 @@ async def storage_usage(session: AsyncSession = Depends(_session)):
 
 # ── analytics ───────────────────────────────────────────────────────────────
 
-@app.get("/api/analytics")
+@app.get("/api/analytics", dependencies=[Depends(require_operator)])
 async def analytics_report(session: AsyncSession = Depends(_session)):
     from datetime import datetime
 

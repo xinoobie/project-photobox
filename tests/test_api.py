@@ -19,6 +19,11 @@ from app_core.config import Config
 @pytest.fixture()
 def client():
     with TestClient(app) as c:
+        # Authenticate as the seeded admin so protected endpoints accept calls.
+        r = c.post("/api/auth/login",
+                   json={"username": "admin", "password": "admin123"})
+        assert r.status_code == 200, r.text
+        c.headers["Authorization"] = f"Bearer {r.json()['token']}"
         yield c
 
 

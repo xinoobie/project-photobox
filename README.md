@@ -141,6 +141,17 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
   and an S3-compatible integration point. Public download API + admin Delivery
   page. See `src/qr_engine/{security,store}.py`,
   `src/storage_engine/{cloud,upload_queue}.py`, `src/api/delivery.py`.
+- **Security & System Management** (COMPLETE): real admin/operator authentication
+  (PBKDF2 password + PIN, never plaintext), signed expiring bearer tokens, RBAC
+  (`admin` full / `operator` read-run) enforced on every admin endpoint, user
+  management, change-password. Backup & restore (consistent SQLite snapshots +
+  photos + config, keep-count pruning). Config-driven customer-data retention
+  policy (`system_settings.retention_days`) — photos only deleted past the
+  explicit policy. Kiosk/auto-start exposed as config (OS lockdown left to the
+  operator). Dashboard: real Login (password/PIN), auth guard, Users + Settings
+  pages, logout. See `src/app_core/security.py`, `src/api/{auth,system}.py`,
+  `src/storage_engine/backup.py`. Default login `admin/admin123`, PIN `123456`
+  (change on first login).
 - **Phase 7 — Commercial Release** (IN PROGRESS):
   - scripts/build_app.py — PyInstaller one-file build.
   - scripts/build_installer.py — NSIS Windows installer builder.
@@ -160,7 +171,7 @@ npm install
 npm run dev
 ```
 
-Tests: `venv2\Scripts\python -m pytest tests/ -q` (73 passing).
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (88 passing).
 
 ## License & Copyright
 

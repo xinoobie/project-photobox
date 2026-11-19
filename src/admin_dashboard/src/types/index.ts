@@ -159,3 +159,27 @@ export interface UploadQueueResponse {
   stats: UploadQueueStats;
   items: UploadQueueItem[];
 }
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  full_name: string;
+  role: string;
+  is_active?: boolean;
+  can_manage?: boolean;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export interface SystemSettings {
+  [key: string]: string;
+}
+
+export interface BackupInfo {
+  name: string;
+  size_bytes: number;
+  created_at: string;
+}

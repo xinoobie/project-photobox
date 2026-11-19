@@ -10,6 +10,10 @@ import type {
   AnalyticsReport,
   Gallery,
   UploadQueueResponse,
+  AuthUser,
+  LoginResponse,
+  SystemSettings,
+  BackupInfo,
 } from "../types";
 export type {
   Session,
@@ -22,6 +26,10 @@ export type {
   AnalyticsReport,
   Gallery,
   UploadQueueResponse,
+  AuthUser,
+  LoginResponse,
+  SystemSettings,
+  BackupInfo,
 };
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -145,6 +153,41 @@ export const api = {
     api.post<Record<string, number>>(`/upload-queue/process?drain_all=${drainAll}`),
   retryQueue: (): Promise<{ reset: number }> =>
     api.post<{ reset: number }>("/upload-queue/retry"),
+
+  // ---- auth ----
+  login: (username: string, password: string): Promise<LoginResponse> =>
+    api.post<LoginResponse>("/auth/login", { username, password }),
+  pinLogin: (pin: string): Promise<LoginResponse> =>
+    api.post<LoginResponse>("/auth/pin", { pin }),
+  me: (): Promise<AuthUser> => api.get<AuthUser>("/auth/me"),
+  changePassword: (oldPassword: string, newPassword: string): Promise<{ ok: boolean }> =>
+    api.post<{ ok: boolean }>("/auth/change-password",
+      { old_password: oldPassword, new_password: newPassword }),
+
+  // ---- users (admin) ----
+  listUsers: (): Promise<AuthUser[]> => api.get<AuthUser[]>("/users"),
+  createUser: (body: { username: string; password: string; role: string; full_name?: string; pin?: string }): Promise<AuthUser> =>
+    api.post<AuthUser>("/users", body),
+  updateUser: (id: number, body: Partial<AuthUser> & { password?: string; pin?: string }): Promise<AuthUser> =>
+    api.put<AuthUser>(`/users/${id}`, body),
+
+  // ---- system / settings ----
+  getSettings: (): Promise<SystemSettings> => api.get<SystemSettings>("/settings"),
+  updateSettings: (settings: SystemSettings): Promise<SystemSettings> =>
+    api.put<SystemSettings>("/settings", { settings }),
+  getRetention: (): Promise<{ retention_days: number }> =>
+    api.get<{ retention_days: number }>("/settings/retention"),
+  setRetention: (days: number): Promise<{ retention_days: number }> =>
+    api.put<{ retention_days: number }>("/settings/retention", { retention_days: days }),
+  cleanupStorage: (): Promise<{ removed: number }> =>
+    api.post<{ removed: number }>("/storage/cleanup"),
+
+  // ---- backup / restore ----
+  createBackup: (label = "", includePhotos = true): Promise<BackupInfo> =>
+    api.post<BackupInfo>("/backup", { label, include_photos: includePhotos }),
+  listBackups: (): Promise<BackupInfo[]> => api.get<BackupInfo[]>("/backups"),
+  restoreBackup: (name: string): Promise<{ name: string; restored: string[] }> =>
+    api.post<{ name: string; restored: string[] }>(`/restore/${name}`),
 };
 
 export default api;

@@ -187,6 +187,10 @@ class TestDeliveryApi:
     def client(self):
         from api.main import app
         with TestClient(app) as c:
+            r = c.post("/api/auth/login",
+                       json={"username": "admin", "password": "admin123"})
+            assert r.status_code == 200, r.text
+            c.headers["Authorization"] = f"Bearer {r.json()['token']}"
             yield c
 
     @pytest.fixture()

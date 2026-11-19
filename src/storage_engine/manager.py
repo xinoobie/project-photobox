@@ -87,9 +87,35 @@ class StorageManager:
             }
         return usage
 
-    def cleanup_old_photos(self):
-        """Remove photos older than retention period."""
-        cutoff = datetime.now(timezone.utc).timestamp() - (self._retention_days * 86400)
+    def get_retention_days(self) -> int:
+        """Customer-data retention policy (days), read from system_settings.
+
+        Falls back to 90 days. Photos are never deleted without this explicit,
+        configurable policy (master prompt §13).
+        """
+        import sqlite3
+        try:
+            con = sqlite3.connect(str(config.db_path))
+            try:
+                row = con.execute(
+                    "SELECT value FROM system_settings WHERE key='retention_days'"
+                ).fetchone()
+                if row and str(row[0]).strip().isdigit():
+                    return max(1, int(row[0]))
+            finally:
+                con.close()
+        except Exception:
+            pass
+        return self._retention_days
+
+    def cleanup_old_photos(self) -> int:
+        """Remove photos older than the configured retention period.
+
+        Returns the number of files removed. Deletion is governed solely by the
+        retention policy (``system_settings.retention_days``).
+        """
+        retention_days = self.get_retention_days()
+        cutoff = datetime.now(timezone.utc).timestamp() - (retention_days * 86400)
         cleaned = 0
         for d in [self._captures_dir, self._final_dir, self._processed_dir]:
             if not os.path.exists(d):
@@ -103,7 +129,8 @@ class StorageManager:
                             cleaned += 1
                     except Exception as exc:
                         logger.warning("Failed to delete %s: %s", fpath, exc)
-        logger.info("Cleaned %d old photos", cleaned)
+        logger.info("Cleaned %d old photos (retention=%d days)", cleaned, retention_days)
+        return cleaned
 
     def get_total_usage_mb(self) -> float:
         """Get total storage usage in MB."""

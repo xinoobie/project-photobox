@@ -11,10 +11,22 @@ const navItems = [
   { path: "/analytics", label: "Analytics" },
   { path: "/vouchers", label: "Vouchers" },
   { path: "/delivery", label: "Delivery" },
+  { path: "/users", label: "Users" },
+  { path: "/settings", label: "Settings" },
 ];
 
 export default function Layout() {
   const location = useLocation();
+  let user = { username: "admin", role: "admin" };
+  try {
+    const raw = localStorage.getItem("admin_user");
+    if (raw) user = JSON.parse(raw);
+  } catch { /* ignore */ }
+  const logout = () => {
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_user");
+    window.location.href = "/login";
+  };
 
   return (
     <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
@@ -87,8 +99,12 @@ export default function Layout() {
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)" }}>
               <span style={{ fontSize: 12 }}>👤</span>
-              <span style={{ fontWeight: 500, color: "var(--foreground)", fontSize: 13 }}>admin</span>
+              <span style={{ fontWeight: 500, color: "var(--foreground)", fontSize: 13 }}>{user.username}</span>
+              <span style={{ fontSize: 11, color: "var(--muted-foreground)" }}>({user.role})</span>
             </div>
+            <button onClick={logout} style={{ padding: "8px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", cursor: "pointer", fontSize: 12, color: "var(--red)", fontWeight: 600 }}>
+              Logout
+            </button>
             <div style={{ padding: "6px 12px", border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", fontSize: 12, color: "var(--muted-foreground)" }}>
               <span style={{ display: "block", fontWeight: 500 }}>v0.1.0</span>
             </div>
