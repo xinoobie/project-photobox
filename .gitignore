@@ -19,6 +19,10 @@ dist/
 .coverage
 htmlcov/
 
+# Node / admin dashboard
+node_modules/
+*.tsbuildinfo
+
 # Local environments & caches
 venv2/
 pypi_cache/

@@ -72,11 +72,29 @@ class Database:
 
             if create_tables:
                 async with self.engine.begin() as conn:
-                    # Read and execute schema
+                    # Read and execute schema. aiosqlite's execute() only
+                    # accepts one statement at a time, so split the script on
+                    # complete-statement boundaries (sqlite3.complete_statement
+                    # correctly handles semicolons inside strings/comments).
                     schema_path = Path(__file__).parent / "schema.sql"
                     if schema_path.exists():
                         sql = schema_path.read_text(encoding="utf-8")
-                        await conn.exec_driver_sql(sql)
+                        import sqlite3
+
+                        buf = ""
+                        for line in sql.splitlines(keepends=True):
+                            buf += line
+                            if sqlite3.complete_statement(buf):
+                                stmt = buf.strip()
+                                if stmt:
+                                    await conn.exec_driver_sql(stmt)
+                                buf = ""
+                        leftover = "\n".join(
+                            ln for ln in buf.splitlines()
+                            if ln.strip() and not ln.strip().startswith("--")
+                        ).strip()
+                        if leftover:
+                            await conn.exec_driver_sql(leftover)
                     else:
                         logger.warning(
                             "Schema file not found; skipping table creation"
@@ -102,8 +120,23 @@ class Database:
                     for query in seed_queries:
                         await conn.exec_driver_sql(query)
 
+                    # Lightweight, idempotent column migrations for databases
+                    # created by older schema versions.
+                    await self._run_migrations(conn)
+
             self._initialized = True
             logger.info("Database initialized at %s", self._db_path)
+
+    async def _run_migrations(self, conn) -> None:
+        """Apply idempotent in-place migrations for legacy databases."""
+        # users.pin -> users.pin_hash (schema v1.0 used `pin`).
+        cols = await conn.exec_driver_sql("PRAGMA table_info(users)")
+        names = {row[1] for row in cols.fetchall()}
+        if "pin" in names and "pin_hash" not in names:
+            await conn.exec_driver_sql(
+                "ALTER TABLE users RENAME COLUMN pin TO pin_hash"
+            )
+            logger.info("Migrated users.pin -> users.pin_hash")
 
     async def get_session(self) -> AsyncSession:
         """Get a new async session."""

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     full_name     TEXT NOT NULL,
     role_id       INTEGER NOT NULL,
-    pin           TEXT NOT NULL,  -- Hashed PIN (e.g., PBKDF2)
+    pin_hash      TEXT NOT NULL,  -- Hashed PIN (e.g., PBKDF2)
     created_at    TEXT NOT NULL,
     updated_at    TEXT NOT NULL,
     is_active     INTEGER NOT NULL DEFAULT 1,
@@ -270,3 +270,49 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 
 CREATE INDEX IF NOT EXISTS idx_activity_logs_created
     ON activity_logs(created_at DESC);
+
+-- ── Phase 6: cameras + vouchers ─────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS cameras (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    device_name     TEXT NOT NULL,
+    connection_type TEXT NOT NULL,              -- usb, network, sdk
+    is_enabled      INTEGER NOT NULL DEFAULT 1,
+    last_used_at    TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vouchers (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    code            TEXT NOT NULL UNIQUE,
+    discount_type   TEXT NOT NULL,              -- percent, fixed
+    value           REAL NOT NULL DEFAULT 0,
+    description     TEXT,
+    is_active       INTEGER NOT NULL DEFAULT 1,
+    used            INTEGER NOT NULL DEFAULT 0,
+    max_uses        INTEGER NOT NULL DEFAULT 0,
+    expires_at      TEXT,
+    created_at      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_vouchers_code ON vouchers(code);
+CREATE INDEX IF NOT EXISTS idx_vouchers_active ON vouchers(is_active);
+
+-- Idempotent hardware seeds (mock devices for development, per SRS).
+INSERT INTO cameras (name, device_name, connection_type, is_enabled, created_at, updated_at)
+SELECT 'Kamera Utama', 'mock://camera-0', 'network', 1,
+       '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z'
+WHERE NOT EXISTS (SELECT 1 FROM cameras);
+
+INSERT INTO printers (name, device_name, connection_type, is_enabled, created_at, updated_at)
+SELECT 'Printer Foto', 'POS-580 (mock)', 'usb', 1,
+       '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z'
+WHERE NOT EXISTS (SELECT 1 FROM printers);
+
+-- Welcome vouchers (match payment_engine defaults).
+INSERT OR IGNORE INTO vouchers (code, discount_type, value, description, is_active, used, max_uses, created_at, updated_at) VALUES
+    ('HALO25', 'percent', 25.0, 'Selamat datang - 25% diskon', 1, 0, 0, '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z'),
+    ('HALO50', 'fixed', 50000.0, 'Selamat datang - Rp 50.000 diskon', 1, 0, 0, '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z');

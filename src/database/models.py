@@ -136,6 +136,12 @@ class Session(Base):
         "PrintJob", back_populates="session", cascade="all, delete-orphan"
     )
 
+    # Digital gallery (QR download) for this session
+    gallery: Mapped[Optional["DigitalGallery"]] = relationship(
+        "DigitalGallery", back_populates="session", uselist=False,
+        cascade="all, delete-orphan",
+    )
+
 
 Index("idx_sessions_user_started", "user_id", "started_at.desc()")
 Index("idx_sessions_status", "status")
@@ -314,7 +320,9 @@ class Transaction(Base):
         "Session", foreign_keys=[session_id]
     )
     user: Mapped["User"] = relationship("User", back_populates="transactions")
-    package: Mapped["Package"] = relationship("Package", back_populates="sessions")
+    package: Mapped["Package"] = relationship(
+        "Package", foreign_keys=[package_id]
+    )
 
 Index("idx_transactions_session", "session_id")
 Index("idx_transactions_user", "user_id", "created_at.desc()")
@@ -360,6 +368,25 @@ class Printer(Base):
     # Print jobs sent to this printer
     print_jobs: Mapped[list["PrintJob"]] = relationship(
         "PrintJob", back_populates="printer", cascade="all, delete-orphan"
+    )
+
+
+class Camera(Base):
+    __tablename__ = "cameras"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    device_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    connection_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )
+    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
     )
 
 
@@ -429,6 +456,37 @@ class DigitalGallery(Base):
     session: Mapped["Session"] = relationship(
         "Session", back_populates="gallery"
     )
+
+
+class Voucher(Base):
+    """Discount voucher used at checkout."""
+
+    __tablename__ = "vouchers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False, index=True
+    )
+    discount_type: Mapped[str] = mapped_column(
+        String(32), nullable=False
+    )  # percent, fixed
+    value: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )
+    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    Index("idx_vouchers_code", "code")
+    Index("idx_vouchers_active", "is_active")
 
 
 class SystemSetting(Base):

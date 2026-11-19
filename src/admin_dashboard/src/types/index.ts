@@ -1,0 +1,120 @@
+export type SessionStatus =
+  | "active"
+  | "complete"
+  | "cancelled"
+  | "recovered";
+
+export interface Session {
+  id: number;
+  session_id: string;
+  user_id: number;
+  package_id: number | null;
+  language: string;
+  booth_id: string | null;
+  branch_id: string | null;
+  status: SessionStatus;
+  started_at: string | null;
+  completed_at: string | null;
+  total_photos: number;
+  total_prints: number;
+  total_revenue: number;
+  gallery: MediaGallery | null;
+}
+
+export interface SessionDetail extends Session {
+  notes: string | null;
+}
+
+export interface MediaGallery {
+  gallery_id: number;
+  qr_code_path: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+  photo_paths: string[];
+}
+
+export interface Package {
+  id: number;
+  name: string;
+  description: string | null;
+  photo_count: number;
+  price: number;
+  retake_limit: number;
+  is_enabled: boolean;
+  category: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export type TransactionStatus = "pending" | "completed" | "failed" | "refunded";
+
+export interface Transaction {
+  id: number;
+  session_id: number;
+  package_name: string;
+  amount: number;
+  payment_method: string;
+  method_reference: string | null;
+  status: TransactionStatus;
+  voucher_code: string | null;
+  discount_amount: number;
+  created_at: string | null;
+  updated_at: string | null;
+  notes: string | null;
+}
+
+export interface Voucher {
+  id: number;
+  code: string;
+  discount_type: "percent" | "fixed";
+  value: number;
+  description: string | null;
+  is_active: boolean;
+  used: number;
+  max_uses: number;
+  expires_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface Camera {
+  id: number;
+  device_name: string;
+  connection_type: string;
+  is_enabled: boolean;
+  is_dye_sublimation: boolean;
+  paper_size: string;
+  resolution_dpi: number;
+}
+
+export interface Printer {
+  id: number;
+  name: string;
+  device_name: string;
+  connection_type: string;
+  is_enabled: boolean;
+  last_used_at: string | null;
+}
+
+export interface StorageUsage {
+  session_count: number;
+  print_job_count: number;
+  gallery_count: number;
+}
+
+export interface RevenuePoint {
+  date: string;
+  sessions: number;
+  revenue: number;
+  prints: number;
+}
+
+export interface AnalyticsReport {
+  daily: RevenuePoint[];
+  monthly: RevenuePoint[];
+  popular: { id: number; name: string; price: number; sessions: number }[];
+  total_sessions: number;
+  total_revenue: number;
+  total_prints: number;
+  active_booths: number;
+}
