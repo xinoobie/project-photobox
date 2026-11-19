@@ -12,6 +12,7 @@ import Delivery from "./pages/Delivery";
 import Login from "./pages/Login";
 import Users from "./pages/Users";
 import Settings from "./pages/Settings";
+import Printing from "./pages/Printing";
 
 function Protected() {
   const token = localStorage.getItem("admin_token");
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="delivery" element={<Delivery />} />
         <Route path="users" element={<Users />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="printing" element={<Printing />} />
       </Route>
       <Route path="*" element={<Dashboard />} />
     </Routes>

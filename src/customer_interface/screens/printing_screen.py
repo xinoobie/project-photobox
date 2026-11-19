@@ -125,7 +125,9 @@ class PrintingScreen(BaseScreen):
         elif job.status == PrintStatus.FAILED:
             self._timer.stop()
             self._title.setText("Cetak gagal")
-            self._sub.setText(job.error or "Coba lagi.")
+            self._sub.setText(
+                f"{job.error or 'Coba lagi.'} · {job.attempts}/{job.max_attempts} percobaan"
+            )
             QTimer.singleShot(self.DONE_DELAY_MS, self._on_done)
 
     def _on_error(self, message: str):

@@ -183,3 +183,47 @@ export interface BackupInfo {
   size_bytes: number;
   created_at: string;
 }
+
+export interface PrintJobSummary {
+  job_id: string;
+  session_id: string;
+  photo_path: string;
+  quantity: number;
+  paper_size: string;
+  resolution: number;
+  status: string;
+  progress: number;
+  error: string | null;
+  attempts: number;
+  max_attempts: number;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface PrintStats {
+  pending: number;
+  printing: number;
+  completed: number;
+  failed: number;
+  cancelled: number;
+  total: number;
+}
+
+export interface PreviewInfo {
+  path: string;
+  name: string;
+  url: string;
+  paper_size: string;
+  resolution: number;
+  width: number;
+  height: number;
+  print_width: number;
+  print_height: number;
+}
+
+export interface PrinterScan {
+  name: string;
+  device: string | null;
+  connected: boolean;
+}

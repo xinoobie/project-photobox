@@ -53,6 +53,10 @@ from api.system import router as system_router  # noqa: E402
 
 app.include_router(system_router)
 
+from api.printing import router as printing_router  # noqa: E402
+
+app.include_router(printing_router)
+
 
 @asynccontextmanager
 async def lifespan(app_: FastAPI):

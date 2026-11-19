@@ -25,6 +25,8 @@ from app_core.logging_config import get_logger
 from .print_job import PrintJob, PaperSize, PrintStatus
 from .print_queue import PrintQueue
 from .printer_backend import PrinterBackend, MockPrinter, WindowsPrinter
+from .history import PrintHistoryStore
+from .preview import generate_preview
 
 config = Config.instance()
 logger = get_logger("xinoobie.printing_engine")
@@ -37,6 +39,7 @@ class PrintManager:
         self,
         backend: Optional[PrinterBackend] = None,
         queue: Optional[PrintQueue] = None,
+        history: Optional[PrintHistoryStore] = None,
     ):
         self._backends: list[PrinterBackend] = []
         self._default_backend: Optional[PrinterBackend] = None
@@ -45,6 +48,8 @@ class PrintManager:
         self._running = threading.Event()
         self._lock = threading.RLock()
         self._jobs: dict[str, PrintJob] = {}
+        self.history = history or PrintHistoryStore()
+        self._retry_backoff = float(config.printing_settings.get("retry_backoff_seconds", 0.3))
         self._load_backends(backend)
 
     # ------------------------------------------------------------------
@@ -107,6 +112,7 @@ class PrintManager:
         paper_size: str = PaperSize.A6,
         resolution: int = 600,
         printer_name: Optional[str] = None,
+        max_attempts: int = 3,
     ) -> PrintJob:
         """Create a job, put it in the queue, and make sure the worker runs."""
         if self._default_backend is None:
@@ -118,13 +124,14 @@ class PrintManager:
             quantity=quantity,
             paper_size=paper_size,
             resolution=resolution,
+            max_attempts=max_attempts,
         )
         with self._lock:
             self._jobs[job.job_id] = job
+        self.history.record(job)
         if not self._queue.enqueue(job):
-            with self._lock:
-                self._jobs[job.job_id] = job  # keep registry in sync on full queue
             job.mark_failed("print queue is full")
+            self.history.record(job)
             return job
         self._ensure_worker()
         logger.info("Print job added id=%s session=%s photo=%s", job.job_id, session_id, photo_path)
@@ -165,6 +172,7 @@ class PrintManager:
         job.mark_cancelled()
         with self._lock:
             self._jobs[job_id] = job
+        self.history.record(job)
         if self._default_backend is not None:
             self._default_backend.cancel()
         return True
@@ -202,20 +210,83 @@ class PrintManager:
 
     def _process(self, job: PrintJob) -> None:
         backend = self._default_backend
+        job.attempts += 1
         if backend is None:
-            job.mark_failed("no printer backend available")
+            self._handle_failure(job, "no printer backend available")
             return
-        # Ensure the backend is connected before dispatching (cheap for the
-        # mock, cheap-open/close for the Windows backend).
         if not backend.connect():
-            job.mark_failed("could not reach printer backend")
+            self._handle_failure(job, "could not reach printer backend")
             return
         try:
             accepted = backend.print(job)
-            if not accepted and job.status == PrintStatus.PRINTING:
-                job.mark_failed("backend rejected the print")
+            if job.status == PrintStatus.COMPLETED:
+                self.history.record(job)
+                logger.info("Print job completed id=%s (attempt %d)",
+                            job.job_id, job.attempts)
+            elif job.status == PrintStatus.FAILED:
+                self._handle_failure(job, job.error or "backend reported failure")
+            elif accepted:
+                job.mark_completed()
+                self.history.record(job)
+            else:
+                self._handle_failure(job, "backend rejected the print")
         except Exception as exc:  # pragma: no cover - defensive
-            job.mark_failed(str(exc))
+            self._handle_failure(job, str(exc))
+
+    def _handle_failure(self, job: PrintJob, error: str) -> None:
+        """Record the error, then retry with backoff until attempts exhaust.
+
+        The job stays non-terminal (pending) while retries remain so observers
+        never see a premature ``failed`` state; it only becomes terminal once
+        attempts are exhausted (or a retry succeeds).
+        """
+        if job.attempts < job.max_attempts:
+            delay = self._retry_backoff * (2 ** (job.attempts - 1))
+            logger.warning("Print job %s failed (attempt %d/%d): %s — retry in %.2fs",
+                           job.job_id, job.attempts, job.max_attempts, error, delay)
+            job.prepare_retry()
+            job.error = error  # keep last error visible while retrying
+            self.history.record(job)
+            time.sleep(delay)
+            self._queue.enqueue(job)
+        else:
+            job.mark_failed(error)
+            self.history.record(job)
+            logger.error("Print job %s failed permanently after %d attempts: %s",
+                         job.job_id, job.attempts, error)
+
+    def retry_job(self, job_id: str) -> bool:
+        """Manually re-queue a failed/cancelled job (resets its attempt count)."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+        if job is None:
+            return False
+        if job.status not in (PrintStatus.FAILED, PrintStatus.CANCELLED):
+            return False
+        job.attempts = 0
+        job.prepare_retry()
+        with self._lock:
+            self._jobs[job_id] = job
+        self.history.record(job)
+        if not self._queue.enqueue(job):
+            job.mark_failed("print queue is full")
+            self.history.record(job)
+            return False
+        self._ensure_worker()
+        logger.info("Print job %s manually retried", job_id)
+        return True
+
+    def get_history(self, status: Optional[str] = None,
+                    session_id: Optional[str] = None, limit: int = 200) -> list[dict]:
+        return self.history.list(status=status, session_id=session_id, limit=limit)
+
+    def history_stats(self) -> dict:
+        return self.history.stats()
+
+    def preview(self, photo_path: str, paper_size: str = PaperSize.FOUR_X_SIX,
+                resolution: int = 600) -> dict:
+        """Render a print preview for a photo (see preview.generate_preview)."""
+        return generate_preview(photo_path, paper_size=paper_size, resolution=resolution)
 
     # ------------------------------------------------------------------
     # shutdown

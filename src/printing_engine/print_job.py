@@ -49,6 +49,8 @@ class PrintJob:
     status: str = PrintStatus.PENDING
     progress: float = 0.0
     error: Optional[str] = None
+    attempts: int = 0
+    max_attempts: int = 3
 
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     started_at: Optional[datetime] = None
@@ -74,6 +76,14 @@ class PrintJob:
         self.status = PrintStatus.CANCELLED
         self.completed_at = datetime.now(timezone.utc)
 
+    def prepare_retry(self) -> None:
+        """Reset a failed job so it can be dispatched again (keeps attempts)."""
+        self.status = PrintStatus.PENDING
+        self.progress = 0.0
+        self.error = None
+        self.started_at = None
+        self.completed_at = None
+
     def is_terminal(self) -> bool:
         return self.status in {
             PrintStatus.COMPLETED,
@@ -93,6 +103,8 @@ class PrintJob:
             "status": self.status,
             "progress": self.progress,
             "error": self.error,
+            "attempts": self.attempts,
+            "max_attempts": self.max_attempts,
             "created_at": self.created_at.isoformat(),
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,

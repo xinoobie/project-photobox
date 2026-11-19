@@ -14,6 +14,10 @@ import type {
   LoginResponse,
   SystemSettings,
   BackupInfo,
+  PrintJobSummary,
+  PrintStats,
+  PreviewInfo,
+  PrinterScan,
 } from "../types";
 export type {
   Session,
@@ -30,6 +34,10 @@ export type {
   LoginResponse,
   SystemSettings,
   BackupInfo,
+  PrintJobSummary,
+  PrintStats,
+  PreviewInfo,
+  PrinterScan,
 };
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -188,6 +196,20 @@ export const api = {
   listBackups: (): Promise<BackupInfo[]> => api.get<BackupInfo[]>("/backups"),
   restoreBackup: (name: string): Promise<{ name: string; restored: string[] }> =>
     api.post<{ name: string; restored: string[] }>(`/restore/${name}`),
+
+  // ---- printing ----
+  listPrintJobs: (status?: string, sessionId?: string): Promise<PrintJobSummary[]> =>
+    api.get<PrintJobSummary[]>(
+      `/print/jobs?status=${status || ""}&session_id=${sessionId || ""}`),
+  printStats: (): Promise<PrintStats> => api.get<PrintStats>("/print/stats"),
+  scanPrinters: (): Promise<PrinterScan[]> => api.get<PrinterScan[]>("/print/printers"),
+  retryPrintJob: (jobId: string): Promise<{ ok: boolean }> =>
+    api.post<{ ok: boolean }>(`/print/jobs/${jobId}/retry`),
+  cancelPrintJob: (jobId: string): Promise<{ ok: boolean }> =>
+    api.post<{ ok: boolean }>(`/print/jobs/${jobId}/cancel`),
+  printPreview: (photoPath: string, paperSize = "4x6", resolution = 300): Promise<PreviewInfo> =>
+    api.post<PreviewInfo>("/print/preview",
+      { photo_path: photoPath, paper_size: paperSize, resolution }),
 };
 
 export default api;

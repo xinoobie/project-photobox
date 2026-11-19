@@ -7,6 +7,7 @@ const navItems = [
   { path: "/sessions", label: "Sessions" },
   { path: "/packages", label: "Packages" },
   { path: "/hardware", label: "Hardware" },
+  { path: "/printing", label: "Printing" },
   { path: "/storage", label: "Storage" },
   { path: "/analytics", label: "Analytics" },
   { path: "/vouchers", label: "Vouchers" },

@@ -14,6 +14,8 @@ event loop.  Persistence (SQLite ORM) is the admin/API layer's job.
 
 from .print_job import PrintJob, PaperSize, PrintStatus
 from .printer_manager import PrintManager, get_print_manager
+from .history import PrintHistoryStore
+from .preview import generate_preview, compose_print_image, paper_pixels
 
 __all__ = [
     "PrintJob",
@@ -21,6 +23,10 @@ __all__ = [
     "PrintStatus",
     "PrintManager",
     "get_print_manager",
+    "PrintHistoryStore",
+    "generate_preview",
+    "compose_print_image",
+    "paper_pixels",
 ]
 
 __version__ = "0.1.0"

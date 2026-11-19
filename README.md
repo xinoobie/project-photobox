@@ -152,6 +152,12 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
   pages, logout. See `src/app_core/security.py`, `src/api/{auth,system}.py`,
   `src/storage_engine/backup.py`. Default login `admin/admin123`, PIN `123456`
   (change on first login).
+- **Printing Hardening** (COMPLETE): print preview rendering (photo composed on
+  the target paper canvas at print DPI, downscaled preview served publicly),
+  automatic retry with exponential backoff + attempt exhaustion, manual retry,
+  crash-safe print history & error log (`print_history.db`), printer scan.
+  Admin Printing page (job history, retry, preview modal, stats). See
+  `src/printing_engine/{preview,history}.py`, `src/api/printing.py`.
 - **Phase 7 — Commercial Release** (IN PROGRESS):
   - scripts/build_app.py — PyInstaller one-file build.
   - scripts/build_installer.py — NSIS Windows installer builder.
@@ -171,7 +177,7 @@ npm install
 npm run dev
 ```
 
-Tests: `venv2\Scripts\python -m pytest tests/ -q` (88 passing).
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (105 passing).
 
 ## License & Copyright
 
