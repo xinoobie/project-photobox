@@ -19,6 +19,7 @@ from .filters import (
 )
 from .layout_composer import LayoutComposer
 from .processor import PhotoProcessor
+from .beauty import soft_flash_beauty, soft_flash_beauty_np
 from .overlays import (
     StickerLibrary,
     apply_sticker,
@@ -33,6 +34,8 @@ __all__ = [
     "PhotoProcessor",
     "PhotoEditor",
     "LayoutComposer",
+    "soft_flash_beauty",
+    "soft_flash_beauty_np",
     "StickerLibrary",
     "apply_sticker",
     "apply_text",

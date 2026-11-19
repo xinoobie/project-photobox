@@ -78,10 +78,15 @@ def sample_portrait(w: int = 400, h: int = 500, seed: int = 0) -> QImage:
 
 
 # ---- filters / adjustments ------------------------------------------------------
-FILTER_NAMES = ["Normal", "Warm", "B&W", "Film", "Soft", "Cool"]
+FILTER_NAMES = ["Normal", "Warm", "B&W", "Film", "Soft", "Cool", "Soft Flash Beauty"]
 
 
-def apply_filter(arr: np.ndarray, name: str) -> np.ndarray:
+def apply_filter(arr: np.ndarray, name: str, intensity: float = 1.0) -> np.ndarray:
+    # The beauty preset uses the canonical engine implementation so the live
+    # preview, thumbnails and final saved photo all match exactly.
+    if name == "Soft Flash Beauty":
+        from image_processing_engine.beauty import soft_flash_beauty_np
+        return soft_flash_beauty_np(arr, intensity)
     x = arr.astype(np.float32)
     if name == "Warm":
         x[..., 0] = x[..., 0] * 1.08 + 8
@@ -291,14 +296,14 @@ DEFAULT_EDITS = {"brightness": 1.0, "contrast": 1.0, "saturation": 1.0}
 
 
 def process_images(images: list[QImage], filter_name: str = "Normal", edits: Optional[dict] = None,
-                   max_w: int = 420) -> list[QImage]:
+                   max_w: int = 420, intensity: float = 1.0) -> list[QImage]:
     """Apply filter + brightness/contrast/saturation to (downscaled) copies of the photos."""
     edits = {**DEFAULT_EDITS, **(edits or {})}
     out = []
     for im in images:
         if im.width() > max_w:
             im = im.scaledToWidth(max_w, Qt.SmoothTransformation)
-        arr = apply_filter(qimage_to_np(im), filter_name or "Normal")
+        arr = apply_filter(qimage_to_np(im), filter_name or "Normal", intensity)
         arr = adjust(arr, edits["brightness"], edits["contrast"], edits["saturation"])
         out.append(np_to_qimage(arr))
     return out
@@ -306,12 +311,13 @@ def process_images(images: list[QImage], filter_name: str = "Normal", edits: Opt
 
 def render_result(images: list[QImage], frame_name: str, filter_name: str = "Normal",
                   edits: Optional[dict] = None, w: int = 560, caption: str = "Good Vibes",
-                  overlays: Optional[list] = None) -> QPixmap:
+                  overlays: Optional[list] = None, intensity: float = 1.0) -> QPixmap:
     """The finished card as the customer will get it."""
     cols = 2 if len(images) >= 4 else 1          # 4+ photos: 2x2 grid, fewer: a single strip
     rows = max(1, math.ceil(len(images) / cols))
     h = int(w * (0.34 + 0.66 * rows)) if rows > 1 else int(w * 1.05)
-    pm = render_strip(process_images(images, filter_name, edits), frame_name, w, h, caption, cols)
+    pm = render_strip(process_images(images, filter_name, edits, intensity=intensity),
+                      frame_name, w, h, caption, cols)
     if overlays:
         pm = apply_overlays_pixmap(pm, overlays)
     return pm

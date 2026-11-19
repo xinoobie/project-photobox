@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QSlider, QVBoxLayout
 
 from app_core.config import Config
 
 from .. import art
-from ..theme import INK, heading
+from ..theme import INK, MUTED, heading, text_style
 from ..widgets import OptionCard, OptionGroup, PhotoTile
 from .base_screen import BaseScreen
 
@@ -52,9 +52,36 @@ class FilterScreen(BaseScreen):
         holder.addLayout(grid)
         holder.addStretch(1)
         lay.addLayout(holder, 1)
+
+        # Filter intensity (applies to the live preview and the final photo).
+        intensity_row = QHBoxLayout()
+        intensity_row.setSpacing(16)
+        cap = QLabel("Intensitas Filter")
+        cap.setStyleSheet(text_style(22, INK, 700))
+        intensity_row.addWidget(cap)
+        self._intensity = QSlider(Qt.Horizontal)
+        self._intensity.setRange(0, 100)
+        mw = self.main_window()
+        self._intensity.setValue(int(round(getattr(mw, "filter_intensity", 1.0) * 100)))
+        self._intensity.setMinimumHeight(34)
+        self._intensity.valueChanged.connect(self._on_intensity)
+        intensity_row.addWidget(self._intensity, 1)
+        self._intensity_val = QLabel(f"{self._intensity.value()}%")
+        self._intensity_val.setStyleSheet(text_style(20, MUTED, 600))
+        self._intensity_val.setMinimumWidth(70)
+        self._intensity_val.setAlignment(Qt.AlignRight)
+        intensity_row.addWidget(self._intensity_val)
+        lay.addLayout(intensity_row)
+
         self._group = OptionGroup(cards, lambda i: self._on_select(self._filters[i]))
         self._group.select(0)
         self.add_footer(lay, self._on_next, "Next", on_back=self.nav("frame"))
+
+    def _on_intensity(self, value: int):
+        self._intensity_val.setText(f"{value}%")
+        mw = self.main_window()
+        if mw is not None:
+            mw.filter_intensity = value / 100.0
 
     def _load_filters(self) -> list[str]:
         """Load available filters (from database in future versions)."""

@@ -301,18 +301,19 @@ class PhotoEditorScreen(BaseScreen):
         self._sync_value_labels()
 
         imgs = self._base_images
+        intensity = getattr(self.main_window(), "filter_intensity", 1.0)
         if self._filter != "Normal" or self._edits != art.DEFAULT_EDITS:
             imgs = []
             for im in self._base_images:
                 arr = art.qimage_to_np(im)
                 pil = Image.fromarray(arr)
-                pil = self._editor.apply_filter(pil, self._filter)
+                pil = self._editor.apply_filter(pil, self._filter, intensity=intensity)
                 pil = self._editor.apply_edits(pil, **self._edits)
                 imgs.append(art.np_to_qimage(np.asarray(pil)))
 
         self._preview.set_pixmap(
             art.render_result(imgs, self._frame, self._filter, self._edits, 560,
-                              overlays=self._overlays)
+                              overlays=self._overlays, intensity=intensity)
         )
 
     def _on_revert(self):

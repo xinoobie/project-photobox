@@ -32,13 +32,20 @@ class PhotoEditor:
         }
 
     # -- helpers -----------------------------------------------------------
-    def apply_filter(self, img: Image.Image, name: str) -> Image.Image:
+    def apply_filter(self, img: Image.Image, name: str, intensity=None) -> Image.Image:
+        import inspect
         from .filters import FILTER_REGISTRY
 
         fn = FILTER_REGISTRY.get(name)
         if fn is None:
             logger.warning("Filter %r unknown", name)
             return img
+        if intensity is not None:
+            try:
+                if "intensity" in inspect.signature(fn).parameters:
+                    return fn(img, intensity=float(intensity))
+            except (ValueError, TypeError):
+                pass
         return fn(img)
 
     @staticmethod
@@ -72,7 +79,7 @@ class PhotoEditor:
             color_temp=color_temp,
         )
 
-    def render_card(self, images: Iterable[Image.Image], *, layout="2x6", filter_name="Normal", edits=None, max_w=1920, overlays=None) -> Image.Image:
+    def render_card(self, images: Iterable[Image.Image], *, layout="2x6", filter_name="Normal", edits=None, max_w=1920, overlays=None, filter_intensity=None) -> Image.Image:
         """
         Turn a list of photos into one composited card.
 
@@ -89,7 +96,7 @@ class PhotoEditor:
         out = []
         for img in images:
             pil = img.convert("RGB")
-            pil = self.apply_filter(pil, filter_name)
+            pil = self.apply_filter(pil, filter_name, intensity=filter_intensity)
             pil = self.apply_edits(pil, **edits)
             out.append(pil)
         composer = LayoutComposer()

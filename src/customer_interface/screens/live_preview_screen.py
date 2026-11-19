@@ -8,6 +8,7 @@ kiosk UI never freezes, and a watchdog reconnects if the device drops.
 from __future__ import annotations
 
 import cv2
+import numpy as np
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout
@@ -235,6 +236,26 @@ class LivePreviewScreen(BaseScreen):
         if self._mirror:  # preview only: saved photos are never mirrored
             frame = cv2.flip(frame, 1)
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+        # Show the selected filter live on the camera preview (same engine
+        # implementation used for the final photo, so preview == output).
+        mw = self.main_window()
+        fname = getattr(mw, "selected_filter", None) or "Normal"
+        intensity = getattr(mw, "filter_intensity", 1.0)
+        if fname != "Normal":
+            if fname == "Soft Flash Beauty":
+                # Process at a capped resolution to keep the preview real-time,
+                # then upscale to the display size.
+                proc = rgb
+                if proc.shape[1] > 320:
+                    ph = max(1, int(proc.shape[0] * 320 / proc.shape[1]))
+                    proc = cv2.resize(proc, (320, ph), interpolation=cv2.INTER_AREA)
+                proc = art.apply_filter(proc, fname, intensity)
+                rgb = cv2.resize(proc, (nw, nh), interpolation=cv2.INTER_LINEAR)
+            else:
+                rgb = art.apply_filter(rgb, fname, intensity)
+        rgb = np.ascontiguousarray(rgb)
+
         image = QImage(rgb.data, nw, nh, rgb.strides[0], QImage.Format_RGB888).copy()
         if not self._showing_frame:
             self._preview_label.setStyleSheet("background:transparent;border:none;")

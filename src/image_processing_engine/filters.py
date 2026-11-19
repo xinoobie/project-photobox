@@ -11,8 +11,11 @@ from __future__ import annotations
 
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
+from .beauty import soft_flash_beauty
+
 __all__ = [
     "FILTER_REGISTRY", "identity", "warm", "black_white", "film", "cool", "soft",
+    "soft_flash_beauty",
 ]
 
 
@@ -61,4 +64,5 @@ FILTER_REGISTRY = {
     "Film": film,
     "Cool": cool,
     "Soft": soft,
+    "Soft Flash Beauty": soft_flash_beauty,
 }

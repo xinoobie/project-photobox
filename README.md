@@ -164,6 +164,17 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
   with scale/opacity. Overlay stack stored in the session and re-applied at
   print time. Editor "Sticker" tab (sticker grid, text input, logo, clear).
   See `src/image_processing_engine/overlays.py`.
+- **SOFT FLASH BEAUTY filter** (COMPLETE): permanent built-in beauty editorial
+  preset — "smooth flawless skin + dramatic flash + soft shadow + wide-angle +
+  high contrast + soft makeup". Real OpenCV pipeline (edge-preserving skin
+  smoothing with texture retention, skin-mask blemish retouch, peach soft-makeup
+  tint, centre flash lift + highlight bloom, soft vignette/shadow, CLAHE +
+  S-curve contrast, subtle centre-preserving wide-angle barrel, chroma blend-back
+  to keep natural skin tone). Non-destructive; identity/face shape preserved.
+  Adjustable intensity (0–100%). One canonical implementation
+  (`image_processing_engine/beauty.py`) shared by the live camera preview, filter
+  thumbnails and the final saved photo, so preview == output. Selectable before
+  capture; originals kept, filtered result saved as a separate file.
 - **Phase 7 — Commercial Release** (IN PROGRESS):
   - scripts/build_app.py — PyInstaller one-file build.
   - scripts/build_installer.py — NSIS Windows installer builder.
@@ -183,7 +194,7 @@ npm install
 npm run dev
 ```
 
-Tests: `venv2\Scripts\python -m pytest tests/ -q` (127 passing).
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (145 passing).
 
 ## License & Copyright
 
