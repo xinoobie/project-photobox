@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSlider, QStackedWidget,
+    QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSlider, QStackedWidget,
     QVBoxLayout, QWidget,
 )
 
@@ -13,7 +13,7 @@ from app_core.config import Config
 import numpy as np
 from PIL import Image
 
-from image_processing_engine import PhotoEditor
+from image_processing_engine import PhotoEditor, StickerLibrary
 
 from .. import art
 from ..icons import icon
@@ -33,6 +33,7 @@ class PhotoEditorScreen(BaseScreen):
         self._frame = art.FRAME_STYLES[0]["name"]
         self._filter = "Normal"
         self._edits = dict(art.DEFAULT_EDITS)
+        self._overlays = []
         self._editor = PhotoEditor()
 
     # ---- UI ----------------------------------------------------------------
@@ -53,7 +54,7 @@ class PhotoEditorScreen(BaseScreen):
         tabs.setSpacing(8)
         self._tab_group = QButtonGroup(self)
         self._stack = QStackedWidget()
-        for i, (name, ic) in enumerate((("Frame", "image"), ("Filter", "sparkles"), ("Edit", "sliders"))):
+        for i, (name, ic) in enumerate((("Frame", "image"), ("Filter", "sparkles"), ("Edit", "sliders"), ("Sticker", "smile"))):
             b = QPushButton(f" {name}")
             b.setProperty("variant", "tab")
             b.setCheckable(True)
@@ -70,6 +71,7 @@ class PhotoEditorScreen(BaseScreen):
         self._stack.addWidget(self._build_frame_tab())
         self._stack.addWidget(self._build_filter_tab())
         self._stack.addWidget(self._build_edit_tab())
+        self._stack.addWidget(self._build_sticker_tab())
         pv.addWidget(self._stack, 1)
 
         done = Button("Done", "primary", icon_right="arrow-right", min_width=300)
@@ -164,6 +166,91 @@ class PhotoEditorScreen(BaseScreen):
         self._sync_value_labels()
         return w
 
+    def _build_sticker_tab(self) -> QWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setSpacing(14)
+        v.setContentsMargins(0, 10, 0, 0)
+
+        lbl = QLabel("Stiker")
+        lbl.setStyleSheet(text_style(22, INK, 700))
+        v.addWidget(lbl)
+
+        self._sticker_lib = StickerLibrary()
+        cards = []
+        for name in self._sticker_lib.names():
+            c = OptionCard(radius=18, badge=False)
+            c.setMinimumSize(96, 96)
+            cv = QVBoxLayout(c)
+            cv.setContentsMargins(8, 8, 8, 8)
+            cv.addWidget(PixmapView(self._sticker_pixmap(name, 80)))
+            cards.append(c)
+        self._sticker_group = OptionGroup(cards, lambda i: self._add_sticker(self._sticker_lib.names()[i]))
+        v.addWidget(self._thumb_grid(cards, 4))
+
+        txt = QLabel("Teks")
+        txt.setStyleSheet(text_style(22, INK, 700))
+        v.addWidget(txt)
+        row = QHBoxLayout()
+        self._text_input = QLineEdit()
+        self._text_input.setPlaceholderText("Tulis teks...")
+        self._text_input.setStyleSheet("font-size:20px;padding:10px;")
+        self._text_input.returnPressed.connect(self._add_text)
+        row.addWidget(self._text_input, 1)
+        add_text = Button("Tambah", "ghost", icon="plus", height=52, font_size=18, min_width=150)
+        add_text.clicked.connect(self._add_text)
+        row.addWidget(add_text)
+        v.addLayout(row)
+
+        btns = QHBoxLayout()
+        logo_btn = Button("Logo", "ghost", icon="image", height=56, font_size=18, min_width=160)
+        logo_btn.clicked.connect(self._add_logo)
+        clear_btn = Button("Hapus Overlay", "ghost", icon="refresh", height=56, font_size=18, min_width=200)
+        clear_btn.clicked.connect(self._clear_overlays)
+        btns.addWidget(logo_btn)
+        btns.addWidget(clear_btn)
+        btns.addStretch(1)
+        v.addLayout(btns)
+        v.addStretch(1)
+        return w
+
+    def _sticker_pixmap(self, name: str, size: int):
+        from PySide6.QtGui import QImage, QPixmap
+        pil = self._sticker_lib.get(name).resize((size, size), Image.LANCZOS)
+        arr = np.asarray(pil)
+        h, wd, _ = arr.shape
+        qimg = QImage(arr.data, wd, h, 4 * wd, QImage.Format_RGBA8888).copy()
+        return QPixmap.fromImage(qimg)
+
+    def _sample_logo(self) -> Image.Image:
+        from PIL import ImageDraw
+        logo = Image.new("RGBA", (240, 80), (0, 0, 0, 0))
+        d = ImageDraw.Draw(logo)
+        d.rounded_rectangle([0, 0, 239, 79], radius=18, fill=(255, 255, 255, 230))
+        d.text((20, 22), "Xinoobie", fill="#C2417A")
+        return logo
+
+    def _add_sticker(self, name: str):
+        self._overlays.append({"type": "sticker", "sticker": name, "scale": 1.0})
+        self._update_display()
+
+    def _add_text(self):
+        text = self._text_input.text().strip()
+        if not text:
+            return
+        self._overlays.append({"type": "text", "text": text, "font_size": 44})
+        self._text_input.clear()
+        self._update_display()
+
+    def _add_logo(self):
+        self._overlays.append({"type": "logo", "logo": self._sample_logo(),
+                               "position": "bottom-right", "scale": 0.2})
+        self._update_display()
+
+    def _clear_overlays(self):
+        self._overlays = []
+        self._update_display()
+
     # ---- state -----------------------------------------------------------------
     def showEvent(self, event):
         super().showEvent(event)
@@ -171,6 +258,7 @@ class PhotoEditorScreen(BaseScreen):
         self._base_images = list(getattr(mw, "selected_photos", None) or self.photos(2)[:2])
         self._frame = getattr(mw, "selected_frame", None) or self._frame
         self._filter = getattr(mw, "selected_filter", None) or self._filter
+        self._overlays = list((getattr(mw, "final_edits", None) or {}).get("overlays") or [])
         names = [s["name"] for s in art.FRAME_STYLES]
         if self._frame in names:
             self._frame_group.select(names.index(self._frame), notify=False)
@@ -223,7 +311,8 @@ class PhotoEditorScreen(BaseScreen):
                 imgs.append(art.np_to_qimage(np.asarray(pil)))
 
         self._preview.set_pixmap(
-            art.render_result(imgs, self._frame, self._filter, self._edits, 560)
+            art.render_result(imgs, self._frame, self._filter, self._edits, 560,
+                              overlays=self._overlays)
         )
 
     def _on_revert(self):
@@ -255,5 +344,6 @@ class PhotoEditorScreen(BaseScreen):
         if mw is not None:
             mw.selected_photos = self._base_images
             mw.selected_frame, mw.selected_filter = self._frame, self._filter
-            mw.final_edits = {"frame": self._frame, "filter": self._filter, "edits": dict(self._edits)}
+            mw.final_edits = {"frame": self._frame, "filter": self._filter,
+                              "edits": dict(self._edits), "overlays": list(self._overlays)}
         self.go("final_preview")

@@ -158,6 +158,12 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
   crash-safe print history & error log (`print_history.db`), printer scan.
   Admin Printing page (job history, retry, preview modal, stats). See
   `src/printing_engine/{preview,history}.py`, `src/api/printing.py`.
+- **Photo Editor Overlays** (COMPLETE): sticker, text and logo overlays
+  (non-destructive). Built-in procedural stickers (heart/star/smiley/crown/
+  sparkles/flower) + custom PNGs; outlined text; corner/center logo placement
+  with scale/opacity. Overlay stack stored in the session and re-applied at
+  print time. Editor "Sticker" tab (sticker grid, text input, logo, clear).
+  See `src/image_processing_engine/overlays.py`.
 - **Phase 7 — Commercial Release** (IN PROGRESS):
   - scripts/build_app.py — PyInstaller one-file build.
   - scripts/build_installer.py — NSIS Windows installer builder.
@@ -177,7 +183,7 @@ npm install
 npm run dev
 ```
 
-Tests: `venv2\Scripts\python -m pytest tests/ -q` (105 passing).
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (127 passing).
 
 ## License & Copyright
 

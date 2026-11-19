@@ -305,9 +305,22 @@ def process_images(images: list[QImage], filter_name: str = "Normal", edits: Opt
 
 
 def render_result(images: list[QImage], frame_name: str, filter_name: str = "Normal",
-                  edits: Optional[dict] = None, w: int = 560, caption: str = "Good Vibes") -> QPixmap:
+                  edits: Optional[dict] = None, w: int = 560, caption: str = "Good Vibes",
+                  overlays: Optional[list] = None) -> QPixmap:
     """The finished card as the customer will get it."""
     cols = 2 if len(images) >= 4 else 1          # 4+ photos: 2x2 grid, fewer: a single strip
     rows = max(1, math.ceil(len(images) / cols))
     h = int(w * (0.34 + 0.66 * rows)) if rows > 1 else int(w * 1.05)
-    return render_strip(process_images(images, filter_name, edits), frame_name, w, h, caption, cols)
+    pm = render_strip(process_images(images, filter_name, edits), frame_name, w, h, caption, cols)
+    if overlays:
+        pm = apply_overlays_pixmap(pm, overlays)
+    return pm
+
+
+def apply_overlays_pixmap(pm: QPixmap, overlays: list) -> QPixmap:
+    """Apply sticker/text/logo overlays to a rendered card pixmap."""
+    from PIL import Image
+    from image_processing_engine import apply_overlays
+    arr = qimage_to_np(pm.toImage())
+    pil = apply_overlays(Image.fromarray(arr), overlays).convert("RGB")
+    return QPixmap.fromImage(np_to_qimage(np.asarray(pil)))

@@ -72,14 +72,15 @@ class PhotoEditor:
             color_temp=color_temp,
         )
 
-    def render_card(self, images: Iterable[Image.Image], *, layout="2x6", filter_name="Normal", edits=None, max_w=1920) -> Image.Image:
+    def render_card(self, images: Iterable[Image.Image], *, layout="2x6", filter_name="Normal", edits=None, max_w=1920, overlays=None) -> Image.Image:
         """
         Turn a list of photos into one composited card.
 
         1. normalise each photo,
         2. apply the selected filter,
         3. compose the chosen layout,
-        4. drop a soft frame border (UI-layer responsibility).
+        4. apply sticker/text/logo overlays (non-destructive),
+        5. drop a soft frame border (UI-layer responsibility).
         """
         from .layout_composer import LayoutComposer
         from .processor import PhotoProcessor
@@ -92,4 +93,12 @@ class PhotoEditor:
             pil = self.apply_edits(pil, **edits)
             out.append(pil)
         composer = LayoutComposer()
-        return composer.compose(out, layout, max_w=max_w)
+        card = composer.compose(out, layout, max_w=max_w)
+        if overlays:
+            card = self.apply_overlays(card, overlays)
+        return card
+
+    def apply_overlays(self, img: Image.Image, overlays) -> Image.Image:
+        """Apply sticker/text/logo overlays (see overlays.apply_overlays)."""
+        from .overlays import apply_overlays
+        return apply_overlays(img, overlays)

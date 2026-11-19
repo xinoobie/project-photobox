@@ -19,6 +19,13 @@ from .filters import (
 )
 from .layout_composer import LayoutComposer
 from .processor import PhotoProcessor
+from .overlays import (
+    StickerLibrary,
+    apply_sticker,
+    apply_text,
+    apply_logo,
+    apply_overlays,
+)
 
 __all__ = [
     "identity", "warm", "black_white", "film", "cool", "soft",
@@ -26,4 +33,9 @@ __all__ = [
     "PhotoProcessor",
     "PhotoEditor",
     "LayoutComposer",
+    "StickerLibrary",
+    "apply_sticker",
+    "apply_text",
+    "apply_logo",
+    "apply_overlays",
 ]

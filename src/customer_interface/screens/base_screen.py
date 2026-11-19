@@ -122,7 +122,8 @@ class BaseScreen(QWidget):
         fx = getattr(mw, "final_edits", None) or {}
         frame = fx.get("frame") or getattr(mw, "selected_frame", None) or art.FRAME_STYLES[0]["name"]
         flt = fx.get("filter") or getattr(mw, "selected_filter", None) or "Normal"
-        return art.render_result(imgs, frame, flt, fx.get("edits"), w)
+        return art.render_result(imgs, frame, flt, fx.get("edits"), w,
+                                 overlays=fx.get("overlays"))
 
     def show_error(self, title: str, message: str):
         from PySide6.QtWidgets import QMessageBox

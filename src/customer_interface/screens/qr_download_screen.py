@@ -136,8 +136,9 @@ class QRCodeDownloadScreen(BaseScreen):
             "filter"
         ) or getattr(mw, "selected_filter", None) or "Normal"
         edits = (getattr(mw, "final_edits", None) or {}).get("edits", {})
+        overlays = (getattr(mw, "final_edits", None) or {}).get("overlays")
 
-        card = art.render_result(imgs, frame, flt, edits, 560)
+        card = art.render_result(imgs, frame, flt, edits, 560, overlays=overlays)
 
         tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
         tmp.close()
