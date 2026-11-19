@@ -115,8 +115,24 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
 - **Phase 5 — Digital Delivery**
 - **Phase 6 — Business System**
 - **Phase 7 — Commercial Release**
+  - scripts/build_app.py, scripts/build_installer.py, scripts/create_portable.bat,
+    scripts/generate_license.py
 
----
+## Phase 6 — Business System  (COMPLETE)
+
+- payment_engine wired into the customer UI (payment_screen.py): each confirmed
+  payment records a transaction and is verified before moving to printing.
+- Added package init files for qr_engine, storage_engine and payment_engine
+  (these were namespace packages, which broke imports) plus a license generator.
+- Added tests/test_payment_engine.py (create / verify / refund / by-session).
+
+## Current Status
+
+- **Phase 7 — Commercial Release** (IN PROGRESS):
+  - scripts/build_app.py — PyInstaller one-file build.
+  - scripts/build_installer.py — NSIS Windows installer builder.
+  - scripts/create_portable.bat — portable (no-install) build script.
+  - scripts/generate_license.py — licence file generator.
 
 ## License & Copyright
 
