@@ -10,6 +10,11 @@ from PySide6.QtWidgets import (
 
 from app_core.config import Config
 
+import numpy as np
+from PIL import Image
+
+from image_processing_engine import PhotoEditor
+
 from .. import art
 from ..icons import icon
 from ..theme import INK, MUTED, heading, text_style
@@ -28,6 +33,7 @@ class PhotoEditorScreen(BaseScreen):
         self._frame = art.FRAME_STYLES[0]["name"]
         self._filter = "Normal"
         self._edits = dict(art.DEFAULT_EDITS)
+        self._editor = PhotoEditor()
 
     # ---- UI ----------------------------------------------------------------
     def setup_ui(self):
@@ -197,12 +203,27 @@ class PhotoEditorScreen(BaseScreen):
             lbl.setText(f"{slider.value():+d}" if key == "brightness" else f"{slider.value()}%")
 
     def _update_display(self):
-        """Re-render the finished card with the current frame/filter/edits."""
+        """Re-render the finished card with the current frame/filter/edits.
+
+        The pixels come from the Phase 3 photo engine (filter + edits), while
+        the frame border / photo grid / script caption come from the UI layer.
+        """
         if not self._base_images:
             return
         self._sync_value_labels()
+
+        imgs = self._base_images
+        if self._filter != "Normal" or self._edits != art.DEFAULT_EDITS:
+            imgs = []
+            for im in self._base_images:
+                arr = art.qimage_to_np(im)
+                pil = Image.fromarray(arr)
+                pil = self._editor.apply_filter(pil, self._filter)
+                pil = self._editor.apply_edits(pil, **self._edits)
+                imgs.append(art.np_to_qimage(np.asarray(pil)))
+
         self._preview.set_pixmap(
-            art.render_result(self._base_images, self._frame, self._filter, self._edits, 560)
+            art.render_result(imgs, self._frame, self._filter, self._edits, 560)
         )
 
     def _on_revert(self):
@@ -216,12 +237,18 @@ class PhotoEditorScreen(BaseScreen):
         self.logger.info("Edits reverted")
 
     def _on_apply(self):
-        """Bake the current slider values into the photos, then reset the sliders."""
-        self._base_images = art.process_images(
-            self._base_images, "Normal", self._edits, max_w=max((i.width() for i in self._base_images), default=420)
-        )
+        """Bake the current filter/edits into the photos via the photo engine,
+        then reset the sliders so the live preview reflects reality."""
+        imgs = []
+        for im in self._base_images:
+            arr = art.qimage_to_np(im)
+            pil = Image.fromarray(arr)
+            pil = self._editor.apply_filter(pil, self._filter)
+            pil = self._editor.apply_edits(pil, **self._edits)
+            imgs.append(art.np_to_qimage(np.asarray(pil)))
+        self._base_images = imgs
         self._on_revert()
-        self.logger.info("Edits applied")
+        self.logger.info("Edits applied via photo engine")
 
     def _on_done(self):
         mw = self.main_window()

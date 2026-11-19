@@ -9,6 +9,8 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout
 from app_core.config import Config
 from app_core.logging_config import get_logger
 
+from frame_engine.frame_templates import FrameTemplateRegistry
+
 from .. import art
 from ..theme import INK, heading
 from ..widgets import OptionCard, OptionGroup, PixmapView
@@ -25,7 +27,12 @@ class FrameScreen(BaseScreen):
     def __init__(self, parent=None):
         self._selected_frame = None
         self.logger = get_logger("xinoobie.customer_interface.screens.FrameScreen")
-        self._available_frames = self._load_frames()
+        self._frame_paths = {}
+        self._available_frames = []
+        for tmpl in FrameTemplateRegistry().get_enabled():
+            self._available_frames.append(tmpl.name)
+            self._frame_paths[tmpl.name] = tmpl.path
+        self._available_frames = sorted(set(self._available_frames))
         super().__init__(parent)
 
     def setup_ui(self):
@@ -86,12 +93,7 @@ class FrameScreen(BaseScreen):
 
     def _get_frame_path(self, frame_name: str) -> str:
         """File path for a PNG frame by name ('' for built-in styles)."""
-        for base in (Config.instance().data_dir / "frames",
-                     Config.instance().data_dir.parent / "assets" / "frames"):
-            candidate = base / f"{frame_name}.png"
-            if candidate.exists():
-                return str(candidate)
-        return ""
+        return self._frame_paths.get(frame_name, "")
 
     def _on_select(self, frame_name: str):
         self._selected_frame = frame_name

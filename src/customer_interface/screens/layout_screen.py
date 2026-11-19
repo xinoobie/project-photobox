@@ -7,10 +7,23 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
 from app_core.config import Config
 
+from layout_engine import LayoutManager
+
 from .. import art
 from ..theme import INK, MUTED, heading, text_style
 from ..widgets import OptionCard, OptionGroup, PixmapView
 from .base_screen import BaseScreen
+
+
+def _layout_to_payload(layout: Layout) -> dict:
+    """Adapt a Layout model to the shape the screen template expects."""
+    return {
+        "name": layout.name,
+        "description": layout.name,
+        "photo_count": layout.cols * layout.rows,
+        "width": layout.cell_width,
+        "height": layout.cell_height,
+    }
 
 
 class LayoutScreen(BaseScreen):
@@ -55,17 +68,9 @@ class LayoutScreen(BaseScreen):
         self.add_footer(lay, self._on_next, "Next", on_back=self.nav("package"))
 
     def _load_layouts(self) -> dict:
-        """Load available layouts (from database in future versions)."""
-        return {
-            "Strip 2x6": {"name": "Strip 2x6", "description": "2 foto dalam strip",
-                          "photo_count": 2, "width": 320, "height": 100},
-            "Single 4x6": {"name": "Single 4x6", "description": "1 foto ukuran 4x6 inch",
-                           "photo_count": 1, "width": 600, "height": 400},
-            "Square 1:1": {"name": "Square 1:1", "description": "1 foto format persegi",
-                           "photo_count": 1, "width": 500, "height": 500},
-            "Custom": {"name": "Custom", "description": "Ukuran khusus",
-                       "photo_count": 1, "width": 1920, "height": 1080},
-        }
+        """Load available layouts from the Phase 3 layout engine."""
+        _mgr = LayoutManager()
+        return {p["name"]: p for p in (_layout_to_payload(l) for l in _mgr.get_all())}
 
     def _on_select(self, layout_name: str):
         self._selected_layout = self._layouts[layout_name]
