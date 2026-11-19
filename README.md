@@ -128,11 +128,39 @@ D:\PERCODINGAN AI\Xinoobie-Photobooth
 
 ## Current Status
 
+- **Admin Dashboard** (COMPLETE): React 18 + TypeScript + Vite app in
+  `src/admin_dashboard/` — Dashboard, Transactions, Sessions, Packages,
+  Hardware, Storage, Analytics, Vouchers, Delivery + Login. Vite proxies
+  `/api` to the FastAPI backend; `npm run build` is clean.
+- **Payment Gateway + Vouchers** (COMPLETE): gateway method enabled with a
+  simulation `PaymentGateway` (real acquirer integration point), voucher
+  create/apply/deactivate, transaction verify/refund exposed over the API.
+- **Digital Delivery** (COMPLETE): gallery password protection (PBKDF2, never
+  plaintext), expiring links + signed access tokens, persistent offline upload
+  queue with automatic retry/backoff, local "cloud" provider (offline-first)
+  and an S3-compatible integration point. Public download API + admin Delivery
+  page. See `src/qr_engine/{security,store}.py`,
+  `src/storage_engine/{cloud,upload_queue}.py`, `src/api/delivery.py`.
 - **Phase 7 — Commercial Release** (IN PROGRESS):
   - scripts/build_app.py — PyInstaller one-file build.
   - scripts/build_installer.py — NSIS Windows installer builder.
   - scripts/create_portable.bat — portable (no-install) build script.
   - scripts/generate_license.py — licence file generator.
+
+### Run the backend + dashboard
+
+```bat
+:: API (port 8000)
+set PYTHONPATH=src
+venv2\Scripts\python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+
+:: Admin dashboard (port 3000, proxies /api -> :8000)
+cd src\admin_dashboard
+npm install
+npm run dev
+```
+
+Tests: `venv2\Scripts\python -m pytest tests/ -q` (73 passing).
 
 ## License & Copyright
 

@@ -10,6 +10,7 @@ const navItems = [
   { path: "/storage", label: "Storage" },
   { path: "/analytics", label: "Analytics" },
   { path: "/vouchers", label: "Vouchers" },
+  { path: "/delivery", label: "Delivery" },
 ];
 
 export default function Layout() {

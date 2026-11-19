@@ -118,3 +118,44 @@ export interface AnalyticsReport {
   total_prints: number;
   active_booths: number;
 }
+
+export interface Gallery {
+  gallery_id: string;
+  session_id: string;
+  title: string;
+  created_at: string;
+  expires_at: string | null;
+  is_expired: boolean;
+  is_active: boolean;
+  password_protected: boolean;
+  is_public: boolean;
+  photo_count: number;
+}
+
+export interface UploadQueueItem {
+  id: number;
+  session_id: string;
+  gallery_id: string;
+  local_path: string;
+  remote_key: string;
+  status: "pending" | "uploading" | "completed" | "failed";
+  attempts: number;
+  max_attempts: number;
+  last_error: string | null;
+  cloud_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UploadQueueStats {
+  pending: number;
+  uploading: number;
+  completed: number;
+  failed: number;
+  total: number;
+}
+
+export interface UploadQueueResponse {
+  stats: UploadQueueStats;
+  items: UploadQueueItem[];
+}

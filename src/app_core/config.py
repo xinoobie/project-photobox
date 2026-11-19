@@ -218,6 +218,10 @@ class Config:
         return self._data.get("payment", {})
 
     @property
+    def delivery_settings(self) -> dict[str, Any]:
+        return self._data.get("delivery", {})
+
+    @property
     def printing_settings(self) -> dict[str, Any]:
         """Booth printing configuration (batch, paper, resolution, queue size)."""
         return self._data.get("printing", {})

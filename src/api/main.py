@@ -37,6 +37,11 @@ logger = logging.getLogger("xinoobie.api")
 
 app = FastAPI(title="Xinoobie Photobooth API")
 
+# Digital delivery routes (public gallery/download + admin upload queue).
+from api.delivery import router as delivery_router  # noqa: E402
+
+app.include_router(delivery_router)
+
 
 @asynccontextmanager
 async def lifespan(app_: FastAPI):

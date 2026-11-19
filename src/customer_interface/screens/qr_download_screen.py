@@ -102,6 +102,19 @@ class QRCodeDownloadScreen(BaseScreen):
             is_public=False,
         )
         gallery_url = qr.generate_gallery_url(session_id)
+
+        # 3) Queue the finished card for cloud delivery (offline-safe). The
+        #    upload is attempted immediately but never blocks the customer:
+        #    if the network/cloud is unavailable it stays persisted in the
+        #    queue and is retried automatically later.
+        try:
+            from storage_engine.upload_queue import UploadQueue
+            queue = UploadQueue()
+            queue.enqueue(session_id, gallery.gallery_id, photo_path)
+            queue.process_pending()
+        except Exception as exc:  # delivery must never break the session
+            self.logger.warning("Cloud delivery enqueue failed: %s", exc)
+
         qrcode_path = os.path.join(config.data_dir, "qrcode", f"gallery_{session_id}.png")
         qr_path = qr.generate_qr_code(gallery_url, file_path=qrcode_path)
 

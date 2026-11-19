@@ -8,6 +8,7 @@ import Hardware from "./pages/Hardware";
 import Storage from "./pages/Storage";
 import Analytics from "./pages/Analytics";
 import Vouchers from "./pages/Vouchers";
+import Delivery from "./pages/Delivery";
 import Login from "./pages/Login";
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="storage" element={<Storage />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="vouchers" element={<Vouchers />} />
+        <Route path="delivery" element={<Delivery />} />
       </Route>
       <Route path="*" element={<Dashboard />} />
     </Routes>

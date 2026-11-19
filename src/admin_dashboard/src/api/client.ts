@@ -8,6 +8,8 @@ import type {
   Printer,
   StorageUsage,
   AnalyticsReport,
+  Gallery,
+  UploadQueueResponse,
 } from "../types";
 export type {
   Session,
@@ -18,6 +20,8 @@ export type {
   Printer,
   StorageUsage,
   AnalyticsReport,
+  Gallery,
+  UploadQueueResponse,
 };
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api";
@@ -132,6 +136,15 @@ export const api = {
   // ---- health ----
   health: (): Promise<{ status: string; database: string }> =>
     api.get<{ status: string; database: string }>("/health"),
+
+  // ---- digital delivery ----
+  listGalleries: (): Promise<Gallery[]> => api.get<Gallery[]>("/galleries"),
+  uploadQueue: (): Promise<UploadQueueResponse> =>
+    api.get<UploadQueueResponse>("/upload-queue"),
+  processQueue: (drainAll = false): Promise<Record<string, number>> =>
+    api.post<Record<string, number>>(`/upload-queue/process?drain_all=${drainAll}`),
+  retryQueue: (): Promise<{ reset: number }> =>
+    api.post<{ reset: number }>("/upload-queue/retry"),
 };
 
 export default api;
