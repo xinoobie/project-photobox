@@ -218,6 +218,11 @@ class Config:
         return self._data.get("payment", {})
 
     @property
+    def printing_settings(self) -> dict[str, Any]:
+        """Booth printing configuration (batch, paper, resolution, queue size)."""
+        return self._data.get("printing", {})
+
+    @property
     def theme(self) -> str:
         ui = self._data.get("ui", {})
         return str(ui.get("theme", self._data.get("theme", "dark")))
