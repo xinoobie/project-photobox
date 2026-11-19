@@ -1,171 +1,120 @@
-"""Photo Selection Screen — select final photos for the session.
-
-Display all captured photos with a multi-select grid.
-"""
+"""Photo Review screen: choose the best shots."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QListWidget, QListWidgetItem,
-    QMessageBox,
-)
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .base_screen import BaseScreen
 from app_core.config import Config
-import os
+
+from ..theme import INK, MUTED, heading, text_style
+from ..widgets import Button, GlassCard, PhotoTile
+from .base_screen import BaseScreen
 
 config = Config.instance()
 
 
 class PhotoSelectionScreen(BaseScreen):
-    """Photo selection screen — multi-select final photos."""
+    """Tap photos to pick the ones that go on the print."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._selected_photos = []
-        self._photo_count = 2  # 2x6 strip default
+        self._photos = []
+        self._selected: list[int] = []
+        self._slots = 2
 
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
+        lay = self.build_page()
+        body = QHBoxLayout()
+        body.setSpacing(40)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        self._grid_card = GlassCard(radius=28, shadow=False)
+        self._grid = QGridLayout(self._grid_card)
+        self._grid.setContentsMargins(18, 18, 18, 18)
+        self._grid.setSpacing(14)
+        body.addWidget(self._grid_card, 6)
 
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
+        right = QVBoxLayout()
+        right.setSpacing(18)
+        right.addStretch(1)
+        t = QLabel("Pilih Foto Terbaik")
+        t.setStyleSheet(heading(40, INK, 800))
+        right.addWidget(t)
+        self._hint = QLabel()
+        self._hint.setStyleSheet(text_style(22, MUTED))
+        right.addWidget(self._hint)
+        self._slots_row = QHBoxLayout()
+        self._slots_row.setSpacing(14)
+        right.addLayout(self._slots_row)
+        right.addSpacing(10)
+        retake = Button("Retake", "ghost", icon="refresh", min_width=360)
+        retake.clicked.connect(self.nav("retake"))
+        right.addWidget(retake)
+        self._next = Button("Next", "primary", icon_right="arrow-right", min_width=360)
+        self._next.clicked.connect(self._on_next)
+        right.addWidget(self._next)
+        right.addStretch(1)
+        body.addLayout(right, 4)
+        lay.addLayout(body, 1)
 
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
+    def showEvent(self, event):
+        super().showEvent(event)
+        mw = self.main_window()
+        self._slots = int((getattr(mw, "package", None) or {}).get("photo_count", 2))
+        self._photos = self.photos(4)
+        self._slots = max(1, min(self._slots, len(self._photos)))
+        self._selected = []
+        self._build_grid()
+        self._refresh()
 
-        title = QLabel("Pilih Foto")
-        title.setStyleSheet(
-            "font-size: 28px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        top_layout.addWidget(title)
+    def _build_grid(self):
+        while self._grid.count():
+            item = self._grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._tiles = []
+        cols = 2
+        for i, im in enumerate(self._photos):
+            tile = PhotoTile(im, radius=22)
+            tile.clicked.connect(self.cb(self._toggle, i))
+            self._grid.addWidget(tile, i // cols, i % cols)
+            self._tiles.append(tile)
 
-        layout.addWidget(top_bar)
+    def _toggle(self, i: int):
+        if i in self._selected:
+            self._selected.remove(i)
+        else:
+            if len(self._selected) >= self._slots:
+                self._selected.pop(0)
+            self._selected.append(i)
+        self._refresh()
 
-        # Main content
-        content = QWidget(self)
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(24, 24, 24, 24)
-        content_layout.setSpacing(16)
-
-        # Photo grid
-        grid = QListWidget()
-        grid.setStyleSheet(
-            "QListWidget { background: transparent; border: none; "
-            "outline: none; }"
-            "QListWidget::item { height: 180px; padding: 12px; "
-            "border-radius: 12px; }"
-            "QListWidget::item:selected { background-color: #3B82F6; "
-            "color: white; }"
-        )
-
-        # Generate placeholder photos
-        for i in range(self._photo_count):
-            item = QListWidgetItem(grid)
-            item.setData(Qt.UserRole, i)
-
-            photo_img = QLabel(f"📷 Foto {i+1}")
-            photo_img.setStyleSheet(
-                "background-color: #334155; border-radius: 10px; "
-                "border: 2px solid #475569; display: flex; "
-                "align-items: center; justify-content: center;"
-            )
-            photo_img.setFixedSize(160, 160)
-            photo_img.setAlignment(Qt.AlignCenter)
-            photo_img.setStyleSheet(
-                "background-color: #334155; border-radius: 10px; "
-                "border: 2px solid #555;"
-            )
-
-            select_check = QLabel("✓" if i == 0 else "")
-            select_check.setStyleSheet(
-                "font-size: 28px; color: #3B82F6;"
-            )
-            select_check.setAlignment(Qt.AlignCenter)
-
-            info = QLabel(f"Foto {i+1}")
-            info.setStyleSheet(
-                "font-size: 12px; color: #64748B; margin-top: 6px; "
-                "text-align: center;"
-            )
-
-            row = QVBoxLayout()
-            row.addWidget(photo_img)
-            row.addWidget(select_check)
-            row.addWidget(info)
-
-            row_widget = QWidget()
-            row_widget.setLayout(row)
-            grid.addItem(item)
-            grid.setItemWidget(item, row_widget)
-
-        content_layout.addWidget(grid)
-
-        # Selection summary
-        summary = QLabel("Foto terpilih: 1/2")
-        summary.setStyleSheet(
-            "font-size: 18px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        content_layout.addWidget(summary)
-
-        # Bottom buttons
-        bottom = QHBoxLayout()
-        bottom.addStretch(1)
-
-        back_btn = QPushButton("Kembali")
-        back_btn.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 8px; font-size: 16px; }"
-            "QPushButton:hover { background-color: #475569; }"
-        )
-        bottom.addWidget(back_btn)
-
-        bottom.addStretch(1)
-
-        next_btn = QPushButton("Lanjut →")
-        next_btn.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 20px; font-weight: 700; "
-            "min-width: 200px; }"
-            "QPushButton:hover { background-color: #059669; }"
-            "QPushButton:disabled { background-color: #4B5563; }"
-        )
-        next_btn.clicked.connect(self._on_next)
-        bottom.addWidget(next_btn)
-
-        content_layout.addLayout(bottom)
-        layout.addWidget(content)
+    def _refresh(self):
+        for n, tile in enumerate(self._tiles):
+            tile.set_order(self._selected.index(n) + 1 if n in self._selected else 0)
+        self._hint.setText(f"Pilih {self._slots} foto  ({len(self._selected)}/{self._slots})")
+        while self._slots_row.count():
+            item = self._slots_row.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for k in range(self._slots):
+            slot = QWidget()
+            slot.setFixedSize(110, 140)
+            if k < len(self._selected):
+                lay = QVBoxLayout(slot)
+                lay.setContentsMargins(0, 0, 0, 0)
+                t = PhotoTile(self._photos[self._selected[k]], radius=14)
+                t.setCursor(Qt.ArrowCursor)
+                lay.addWidget(t)
+            else:
+                slot.setStyleSheet("background:rgba(124,108,242,0.10);border:2px dashed rgba(124,108,242,0.45);border-radius:14px;")
+            self._slots_row.addWidget(slot)
+        self._slots_row.addStretch(1)
 
     def _on_next(self):
-        """Handle next button."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.show_screen("photo_editor")
+        if not self._selected:   # nothing picked: take the first photos
+            self._selected = list(range(self._slots))
+        mw = self.main_window()
+        if mw is not None:
+            mw.selected_photos = [self._photos[i] for i in self._selected]
+        self.go("photo_editor")

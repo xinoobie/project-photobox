@@ -198,6 +198,10 @@ class Config:
         return self.data_dir / "xinoobie.db"
 
     @property
+    def camera_settings(self) -> dict[str, Any]:
+        return self._data.get("camera", {})
+
+    @property
     def camera_profiles(self) -> dict[str, Any]:
         return self._data.get("camera", {}).get("profiles", {})
 

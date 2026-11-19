@@ -1,365 +1,232 @@
-"""Photo Editor Screen.
-
-Basic photo editor with crop, rotate, brightness, contrast, saturation,
-color temperature, and filter options.
-"""
+"""Photo Editor screen: frame / filter / brightness-contrast-saturation with a live preview."""
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QSlider, QFileDialog, QMessageBox,
-    QGridLayout, QListWidget,
+    QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSlider, QStackedWidget,
+    QVBoxLayout, QWidget,
 )
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPixmap, QImage
 
-from .base_screen import BaseScreen
 from app_core.config import Config
-from app_core.utils import ensure_dir
-from PIL import Image
-import numpy as np
-import os
+
+from .. import art
+from ..icons import icon
+from ..theme import INK, MUTED, heading, text_style
+from ..widgets import Button, GlassCard, OptionCard, OptionGroup, PhotoTile, PixmapView
+from .base_screen import BaseScreen
 
 config = Config.instance()
 
 
 class PhotoEditorScreen(BaseScreen):
-    """Photo editor screen with basic controls."""
-
-    edited_signal = Signal()
+    """Pick frame + filter and fine-tune the look; the card on the left updates live."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._original_image = None
-        self._current_image = None
-        self._edits = {
-            "crop": None,
-            "rotate": 0,
-            "brightness": 1.0,
-            "contrast": 1.0,
-            "saturation": 1.0,
-            "color_temp": 0,
-        }
+        self._base_images = []
+        self._frame = art.FRAME_STYLES[0]["name"]
+        self._filter = "Normal"
+        self._edits = dict(art.DEFAULT_EDITS)
 
+    # ---- UI ----------------------------------------------------------------
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
+        lay = self.build_page()
+        body = QHBoxLayout()
+        body.setSpacing(36)
+        self._preview = PixmapView()
+        self._preview.setMinimumWidth(420)
+        body.addWidget(self._preview, 4)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        panel = GlassCard(radius=28, shadow=False)
+        pv = QVBoxLayout(panel)
+        pv.setContentsMargins(28, 20, 28, 24)
+        pv.setSpacing(14)
 
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(8)
+        self._tab_group = QButtonGroup(self)
+        self._stack = QStackedWidget()
+        for i, (name, ic) in enumerate((("Frame", "image"), ("Filter", "sparkles"), ("Edit", "sliders"))):
+            b = QPushButton(f" {name}")
+            b.setProperty("variant", "tab")
+            b.setCheckable(True)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setIcon(icon(ic, MUTED, 26, 2))
+            b.setStyleSheet("font-size:24px;font-weight:700;padding:10px 22px;")
+            self._tab_group.addButton(b, i)
+            tabs.addWidget(b)
+        tabs.addStretch(1)
+        pv.addLayout(tabs)
+        self._tab_group.idClicked.connect(self._stack.setCurrentIndex)
+        self._tab_group.button(0).setChecked(True)
 
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
+        self._stack.addWidget(self._build_frame_tab())
+        self._stack.addWidget(self._build_filter_tab())
+        self._stack.addWidget(self._build_edit_tab())
+        pv.addWidget(self._stack, 1)
 
-        title = QLabel("Edit Foto")
-        title.setStyleSheet(
-            "font-size: 28px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        top_layout.addWidget(title)
+        done = Button("Done", "primary", icon_right="arrow-right", min_width=300)
+        done.clicked.connect(self._on_done)
+        pv.addWidget(done, alignment=Qt.AlignRight)
+        body.addWidget(panel, 5)
+        lay.addLayout(body, 1)
 
-        layout.addWidget(top_bar)
+    def _thumb_grid(self, cards: list[OptionCard], cols: int) -> QWidget:
+        w = QWidget()
+        g = QGridLayout(w)
+        g.setSpacing(16)
+        g.setContentsMargins(0, 8, 0, 0)
+        for i, c in enumerate(cards):
+            g.addWidget(c, i // cols, i % cols)
+        g.setRowStretch(len(cards) // cols + 1, 1)
+        return w
 
-        # Main content
-        content = QWidget(self)
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(20, 20, 20, 20)
-        content_layout.setSpacing(16)
+    def _build_frame_tab(self) -> QWidget:
+        cards = []
+        for i, st in enumerate(art.FRAME_STYLES):
+            c = OptionCard(radius=18, badge=False)
+            c.setMinimumSize(120, 100)
+            v = QVBoxLayout(c)
+            v.setContentsMargins(10, 10, 10, 8)
+            v.addWidget(PixmapView(art.frame_thumb(i, 150, 190)))
+            cards.append(c)
+        self._frame_group = OptionGroup(cards, lambda i: self._set_frame(art.FRAME_STYLES[i]["name"]))
+        return self._thumb_grid(cards, 3)
 
-        # Editor area
-        editor_area = QFrame(self)
-        editor_area.setStyleSheet(
-            "QFrame { background-color: #0F172A; border-radius: 16px; "
-            "box-shadow: 0 8px 32px rgba(0,0,0,0.4); }"
-        )
-        editor_layout = QVBoxLayout(editor_area)
-        editor_layout.setContentsMargins(20, 20, 20, 20)
+    def _build_filter_tab(self) -> QWidget:
+        base = art.qimage_to_np(art.sample_portrait(240, 260, 0))
+        cards = []
+        for name in art.FILTER_NAMES:
+            c = OptionCard(radius=18, badge=False)
+            c.setMinimumSize(120, 100)
+            v = QVBoxLayout(c)
+            v.setContentsMargins(10, 10, 10, 8)
+            t = PhotoTile(art.np_to_qimage(art.apply_filter(base, name)), radius=12)
+            t.setCursor(Qt.ArrowCursor)
+            t.setAttribute(Qt.WA_TransparentForMouseEvents)
+            v.addWidget(t, 1)
+            lbl = QLabel(name)
+            lbl.setAlignment(Qt.AlignCenter)
+            lbl.setStyleSheet(heading(18, INK, 700))
+            v.addWidget(lbl)
+            cards.append(c)
+        self._filter_group = OptionGroup(cards, lambda i: self._set_filter(art.FILTER_NAMES[i]))
+        return self._thumb_grid(cards, 3)
 
-        # Image display
-        self.image_label = QLabel("Tidak ada foto untuk diedit")
-        self.image_label.setAlignment(Qt.AlignCenter)
-        self.image_label.setStyleSheet(
-            "background-color: #1E293B; border-radius: 12px; "
-            "border: 2px dashed #334155; font-size: 20px; color: #64748B;"
-        )
-        editor_layout.addWidget(self.image_label)
+    def _build_edit_tab(self) -> QWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setSpacing(18)
+        v.setContentsMargins(0, 10, 0, 0)
+        self._sliders: dict[str, tuple[QSlider, QLabel]] = {}
+        for key, label, lo, hi, default, handler in (
+            ("brightness", "Brightness", -50, 50, 0, self._on_brightness),
+            ("contrast", "Contrast", 50, 150, 100, self._on_contrast),
+            ("saturation", "Saturation", 0, 200, 100, self._on_saturation),
+        ):
+            row = QHBoxLayout()
+            name = QLabel(label)
+            name.setStyleSheet(text_style(22, INK, 700))
+            val = QLabel()
+            val.setStyleSheet(text_style(20, MUTED, 600))
+            val.setAlignment(Qt.AlignRight)
+            row.addWidget(name)
+            row.addStretch(1)
+            row.addWidget(val)
+            v.addLayout(row)
+            s = QSlider(Qt.Horizontal)
+            s.setRange(lo, hi)
+            s.setValue(default)
+            s.setMinimumHeight(34)
+            s.valueChanged.connect(handler)
+            v.addWidget(s)
+            self._sliders[key] = (s, val)
+            self._defaults = getattr(self, "_defaults", {})
+            self._defaults[key] = default
+        v.addStretch(1)
+        btns = QHBoxLayout()
+        btns.setSpacing(16)
+        reset = Button("Reset", "ghost", icon="refresh", height=60, font_size=20, min_width=200)
+        reset.clicked.connect(self._on_revert)
+        apply_ = Button("Apply", "primary", icon="check", height=60, font_size=20, min_width=200)
+        apply_.clicked.connect(self._on_apply)
+        btns.addWidget(reset)
+        btns.addWidget(apply_)
+        btns.addStretch(1)
+        v.addLayout(btns)
+        self._sync_value_labels()
+        return w
 
-        # Controls grid
-        controls = QGridLayout()
-        controls.setSpacing(12)
+    # ---- state -----------------------------------------------------------------
+    def showEvent(self, event):
+        super().showEvent(event)
+        mw = self.main_window()
+        self._base_images = list(getattr(mw, "selected_photos", None) or self.photos(2)[:2])
+        self._frame = getattr(mw, "selected_frame", None) or self._frame
+        self._filter = getattr(mw, "selected_filter", None) or self._filter
+        names = [s["name"] for s in art.FRAME_STYLES]
+        if self._frame in names:
+            self._frame_group.select(names.index(self._frame), notify=False)
+        if self._filter in art.FILTER_NAMES:
+            self._filter_group.select(art.FILTER_NAMES.index(self._filter), notify=False)
+        self._update_display()
 
-        # Rotation slider
-        rotate_label = QLabel("Putar")
-        rotate_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        controls.addWidget(rotate_label, 0, 0)
+    def _set_frame(self, name: str):
+        self._frame = name
+        self._update_display()
 
-        self.rotate_slider = QSlider(Qt.Horizontal)
-        self.rotate_slider.setMinimum(0)
-        self.rotate_slider.setMaximum(359)
-        self.rotate_slider.setValue(0)
-        self.rotate_slider.valueChanged.connect(self._on_rotate)
-        controls.addWidget(self.rotate_slider, 0, 1)
-
-        rotate_value = QLabel("0°")
-        rotate_value.setStyleSheet(
-            "font-size: 14px; color: #64748B; font-family: 'JetBrains Mono', monospace;"
-        )
-        controls.addWidget(rotate_value, 0, 2)
-
-        # Brightness slider
-        bright_label = QLabel("Bright")
-        bright_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        controls.addWidget(bright_label, 1, 0)
-
-        self.bright_slider = QSlider(Qt.Horizontal)
-        self.bright_slider.setMinimum(-100)
-        self.bright_slider.setMaximum(100)
-        self.bright_slider.setValue(0)
-        self.bright_slider.valueChanged.connect(self._on_brightness)
-        controls.addWidget(self.bright_slider, 1, 1)
-
-        bright_value = QLabel("1.0x")
-        bright_value.setStyleSheet(
-            "font-size: 14px; color: #64748B; font-family: 'JetBrains Mono', monospace;"
-        )
-        controls.addWidget(bright_value, 1, 2)
-
-        # Contrast slider
-        contrast_label = QLabel("Contrast")
-        contrast_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        controls.addWidget(contrast_label, 2, 0)
-
-        self.contrast_slider = QSlider(Qt.Horizontal)
-        self.contrast_slider.setMinimum(50)
-        self.contrast_slider.setMaximum(150)
-        self.contrast_slider.setValue(100)
-        self.contrast_slider.valueChanged.connect(self._on_contrast)
-        controls.addWidget(self.contrast_slider, 2, 1)
-
-        contrast_value = QLabel("1.0x")
-        contrast_value.setStyleSheet(
-            "font-size: 14px; color: #64748B; font-family: 'JetBrains Mono', monospace;"
-        )
-        controls.addWidget(contrast_value, 2, 2)
-
-        # Saturation slider
-        sat_label = QLabel("Saturation")
-        sat_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        controls.addWidget(sat_label, 3, 0)
-
-        self.sat_slider = QSlider(Qt.Horizontal)
-        self.sat_slider.setMinimum(0)
-        self.sat_slider.setMaximum(200)
-        self.sat_slider.setValue(100)
-        self.sat_slider.valueChanged.connect(self._on_saturation)
-        controls.addWidget(self.sat_slider, 3, 1)
-
-        sat_value = QLabel("1.0x")
-        sat_value.setStyleSheet(
-            "font-size: 14px; color: #64748B; font-family: 'JetBrains Mono', monospace;"
-        )
-        controls.addWidget(sat_value, 3, 2)
-
-        # Color temperature
-        temp_label = QLabel("Temp")
-        temp_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        controls.addWidget(temp_label, 4, 0)
-
-        self.temp_slider = QSlider(Qt.Horizontal)
-        self.temp_slider.setMinimum(-100)
-        self.temp_slider.setMaximum(100)
-        self.temp_slider.setValue(0)
-        self.temp_slider.valueChanged.connect(self._on_temp)
-        controls.addWidget(self.temp_slider, 4, 1)
-
-        temp_value = QLabel("5500K")
-        temp_value.setStyleSheet(
-            "font-size: 14px; color: #64748B; font-family: 'JetBrains Mono', monospace;"
-        )
-        controls.addWidget(temp_value, 4, 2)
-
-        editor_layout.addLayout(controls)
-
-        # Action buttons
-        action_buttons = QHBoxLayout()
-        action_buttons.setSpacing(12)
-
-        # Revert
-        revert_btn = QPushButton("Batal")
-        revert_btn.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 12px; font-size: 16px; }"
-            "QPushButton:hover { background-color: #475569; }"
-        )
-        revert_btn.clicked.connect(self._on_revert)
-        action_buttons.addWidget(revert_btn)
-
-        # Apply
-        apply_btn = QPushButton("Terapkan")
-        apply_btn.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 16px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #059669; }"
-        )
-        apply_btn.clicked.connect(self._on_apply)
-        action_buttons.addWidget(apply_btn)
-
-        # Done (next)
-        done_btn = QPushButton("Selesai →")
-        done_btn.setStyleSheet(
-            "QPushButton { background-color: #3B82F6; color: white; "
-            "border-radius: 12px; font-size: 18px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #1D4ED8; }"
-        )
-        done_btn.clicked.connect(self._on_done)
-        action_buttons.addWidget(done_btn)
-
-        editor_layout.addLayout(action_buttons)
-
-        content_layout.addWidget(editor_area)
-
-        # Filter preview area (optional)
-        filter_area = QFrame(self)
-        filter_area.setStyleSheet(
-            "QFrame { background-color: #1E293B; border-radius: 16px; "
-            "box-shadow: 0 8px 32px rgba(0,0,0,0.4); }"
-        )
-        filter_layout = QVBoxLayout(filter_area)
-        filter_layout.setContentsMargins(20, 20, 20, 20)
-
-        filter_label = QLabel("Filter:")
-        filter_label.setStyleSheet(
-            "font-size: 18px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        filter_layout.addWidget(filter_label)
-
-        filters = QListWidget()
-        filters.setStyleSheet(
-            "QListWidget { background: transparent; border: none; "
-            "outline: none; }"
-            "QListWidget::item { height: 50px; padding: 8px; "
-            "border-radius: 8px; }"
-            "QListWidget::item:selected { background-color: #3B82F6; "
-            "color: white; }"
-        )
-        filters.addItem("Black & White")
-        filters.addItem("Vintage")
-        filters.addItem("Film")
-        filters.addItem("Warm")
-        filters.addItem("Contrast")
-        filters.addItem("Brightness")
-        filters.addItem("Saturation")
-        filters.addItem("Color Temperature")
-
-        filter_layout.addWidget(filters)
-        content_layout.addWidget(filter_area)
-
-        # Load image placeholder
-        self._load_image_placeholder()
-
-    def _load_image_placeholder(self):
-        """Load a placeholder image for demo."""
-        # In a real app, this would load the actual captured photo
-        self.image_label.setText("📷  Foto akan muncul di sini")
-        self.image_label.setStyleSheet(
-            "background-color: #1E293B; border-radius: 12px; "
-            "border: 2px dashed #334155; font-size: 20px; color: #64748B;"
-        )
-
-    def _on_rotate(self, value):
-        """Handle rotation slider."""
-        self._edits["rotate"] = value
+    def _set_filter(self, name: str):
+        self._filter = name
         self._update_display()
 
     def _on_brightness(self, value):
-        """Handle brightness slider."""
         self._edits["brightness"] = (value + 100) / 100.0
         self._update_display()
 
     def _on_contrast(self, value):
-        """Handle contrast slider."""
         self._edits["contrast"] = value / 100.0
         self._update_display()
 
     def _on_saturation(self, value):
-        """Handle saturation slider."""
         self._edits["saturation"] = value / 100.0
         self._update_display()
 
-    def _on_temp(self, value):
-        """Handle color temperature slider."""
-        self._edits["color_temp"] = value
-        self._update_display()
+    def _sync_value_labels(self):
+        for key, (slider, lbl) in self._sliders.items():
+            lbl.setText(f"{slider.value():+d}" if key == "brightness" else f"{slider.value()}%")
 
     def _update_display(self):
-        """Update the displayed image based on current edits."""
-        self.image_label.setText(
-            f"Rotasi: {self._edits['rotate']}° | "
-            f"Bright: {self._edits['brightness']:.2f} | "
-            f"Contrast: {self._edits['contrast']:.2f} | "
-            f"Sat: {self._edits['saturation']:.2f} | "
-            f"Temp: {self._edits['color_temp']}"
+        """Re-render the finished card with the current frame/filter/edits."""
+        if not self._base_images:
+            return
+        self._sync_value_labels()
+        self._preview.set_pixmap(
+            art.render_result(self._base_images, self._frame, self._filter, self._edits, 560)
         )
 
     def _on_revert(self):
-        """Revert changes."""
-        self._edits = {
-            "crop": None,
-            "rotate": 0,
-            "brightness": 1.0,
-            "contrast": 1.0,
-            "saturation": 1.0,
-            "color_temp": 0,
-        }
+        """Reset all sliders to neutral."""
+        for key, (slider, _) in self._sliders.items():
+            slider.blockSignals(True)
+            slider.setValue(self._defaults[key])
+            slider.blockSignals(False)
+        self._edits = dict(art.DEFAULT_EDITS)
         self._update_display()
         self.logger.info("Edits reverted")
 
     def _on_apply(self):
-        """Apply edits and save."""
-        self._edits["rotate"] = 0
-        self._edits["brightness"] = 1.0
-        self._edits["contrast"] = 1.0
-        self._edits["saturation"] = 1.0
-        self._edits["color_temp"] = 0
-        self._update_display()
+        """Bake the current slider values into the photos, then reset the sliders."""
+        self._base_images = art.process_images(
+            self._base_images, "Normal", self._edits, max_w=max((i.width() for i in self._base_images), default=420)
+        )
+        self._on_revert()
         self.logger.info("Edits applied")
 
     def _on_done(self):
-        """Handle done button."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.show_screen("final_preview")
+        mw = self.main_window()
+        if mw is not None:
+            mw.selected_photos = self._base_images
+            mw.selected_frame, mw.selected_filter = self._frame, self._filter
+            mw.final_edits = {"frame": self._frame, "filter": self._filter, "edits": dict(self._edits)}
+        self.go("final_preview")

@@ -1,28 +1,24 @@
-"""Payment Screen.
-
-Display package price and payment method selection.
-"""
+"""Payment screen: choose a method, scan / pay."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QRadioButton, QButtonGroup,
-    QLineEdit, QMessageBox,
-)
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QVBoxLayout
 
-from .base_screen import BaseScreen
 from app_core.config import Config
-from app_core.logging_config import get_logger
 
-logger = get_logger("xinoobie.customer_interface.payment")
+from ..theme import ACCENT, INK, MUTED, heading, text_style
+from ..widgets import GlassCard, OptionCard, OptionGroup, QRWidget, icon_pixmap
+from .base_screen import BaseScreen
+from .package_screen import rupiah
 
 config = Config.instance()
 
+METHODS = [("cash", "Cash (Tunai)"), ("qr", "QRIS"), ("wallet", "E-Wallet"), ("card", "Payment Gateway")]
+
 
 class PaymentScreen(BaseScreen):
-    """Payment screen."""
+    """Payment method list on the left, QR / instructions on the right."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -31,174 +27,92 @@ class PaymentScreen(BaseScreen):
         self._amount = 0.0
 
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
-        self._package = self._get_selected_package()
+        lay = self.build_page("Pilih Metode Pembayaran")
+        body = QHBoxLayout()
+        body.setSpacing(40)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        left = QVBoxLayout()
+        left.setSpacing(16)
+        left.addStretch(1)
+        cards = []
+        for icon_name, label in METHODS:
+            c = OptionCard(radius=22)
+            c.setMinimumHeight(96)
+            r = QHBoxLayout(c)
+            r.setContentsMargins(28, 0, 28, 0)
+            r.setSpacing(20)
+            ic = QLabel()
+            ic.setPixmap(icon_pixmap(icon_name, ACCENT, 38, 2))
+            t = QLabel(label)
+            t.setStyleSheet(heading(28, INK, 700))
+            r.addWidget(ic)
+            r.addWidget(t, 1)
+            left.addWidget(c)
+            cards.append(c)
+        left.addStretch(1)
+        body.addLayout(left, 5)
 
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
-
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
-
-        session_label = QLabel("Sesi: —")
-        session_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'JetBrains Mono', monospace;"
-        )
-        top_layout.addWidget(session_label)
-
-        layout.addWidget(top_bar)
-
-        # Main card
-        card = QFrame(self)
-        card.setStyleSheet(
-            "QFrame { background-color: #1E293B; border-radius: 16px; "
-            "box-shadow: 0 8px 32px rgba(0,0,0,0.4); }"
-        )
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(40, 36, 40, 36)
-        card_layout.setSpacing(20)
-
-        # Title
-        title = QLabel("Pembayaran")
-        title.setStyleSheet(
-            "font-size: 32px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        card_layout.addWidget(title)
-
-        # Package info
-        if self._package:
-            pkg_info = QLabel(
-                f"Paket: {self._package.get('name', 'Unknown')}\n"
-                f"Harga: Rp {self._package.get('price', 0):,.0f}\n"
-                f"Foto: {self._package.get('photo_count', 0)}\n"
-                f"Retake: {self._package.get('retake_limit', 0)}x"
-            )
-            pkg_info.setStyleSheet(
-                "font-size: 18px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-            )
-            card_layout.addWidget(pkg_info)
-
-        # Payment methods
-        method_label = QLabel("Metode Pembayaran")
-        method_label.setStyleSheet(
-            "font-size: 22px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        card_layout.addWidget(method_label)
-
-        # Radio buttons
-        methods = [
-            ("💵", "Tunai (Cash)"),
-            ("📱", "QRIS Manual"),
-            ("💳", "E-wallet"),
-        ]
-
-        self._radio_group = QButtonGroup(self)
-        row = 0
-        for icon, name in methods:
-            radio = QRadioButton(f"{icon}  {name}")
-            radio.setStyleSheet(
-                "QPushButton { border: none; background: transparent; "
-                "font-size: 20px; color: #94A3B8; font-family: 'Segoe UI', sans-serif; }"
-            )
-            radio.setStyleSheet(
-                "QRadioButton { border: none; background: transparent; "
-                "font-size: 20px; color: #94A3B8; font-family: 'Segoe UI', sans-serif; }"
-                "QRadioButton::indicator { width: 32px; height: 32px; "
-                "border: 3px solid #334155; border-radius: 10px; "
-                "background-color: #0F172A; }"
-                "QRadioButton::indicator:checked { background-color: #3B82F6; "
-                "border-color: #3B82F6; }"
-            )
-            radio.setChecked(row == 0)
-            self._radio_group.addButton(radio, row)
-            radio.toggled.connect(self._on_method_changed)
-            card_layout.addWidget(radio)
-            row += 1
-
-        # Amount input (for manual QRIS)
+        self._panel = GlassCard(radius=28, shadow=False)
+        pv = QVBoxLayout(self._panel)
+        pv.setContentsMargins(32, 28, 32, 28)
+        pv.setSpacing(12)
+        self._qr = QRWidget("xinoobie://pay", 300)
+        pv.addWidget(self._qr, 1, Qt.AlignHCenter)
+        self._panel_title = QLabel()
+        self._panel_title.setAlignment(Qt.AlignCenter)
+        self._panel_title.setWordWrap(True)
+        self._panel_title.setStyleSheet(text_style(22, MUTED, 600))
+        pv.addWidget(self._panel_title)
+        self._total = QLabel()
+        self._total.setAlignment(Qt.AlignCenter)
+        self._total.setStyleSheet(heading(44, ACCENT, 800))
+        pv.addWidget(self._total)
         self._amount_input = QLineEdit()
-        self._amount_input.setPlaceholderText("Masukkan nominal uang tunai (jika manual)")
-        self._amount_input.setStyleSheet(
-            "background-color: #0F172A; color: #F8FAFC; "
-            "border: 2px solid #334155; border-radius: 8px; "
-            "font-size: 18px; padding: 10px;"
-        )
-        self._amount_input.setVisible(False)
-        card_layout.addWidget(self._amount_input)
+        self._amount_input.setAlignment(Qt.AlignCenter)
+        self._amount_input.setPlaceholderText("Jumlah tunai")
+        self._amount_input.setMaximumWidth(360)
+        pv.addWidget(self._amount_input, alignment=Qt.AlignCenter)
+        body.addWidget(self._panel, 4)
+        lay.addLayout(body, 1)
 
-        # Payment button
-        pay_btn = QPushButton("Lunas →")
-        pay_btn.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 24px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #059669; }"
-        )
-        pay_btn.clicked.connect(self._on_pay)
-        card_layout.addWidget(pay_btn)
+        self._group = OptionGroup(cards, self._on_method_changed)
+        self.add_footer(lay, self._on_pay, "Continue", on_back=self.nav("final_preview"))
+        self._group.select(1)
 
-        layout.addWidget(card)
-
-        # Auto-select first method
-        if self._radio_group.buttons():
-            self._radio_group.buttons()[0].setChecked(True)
-            self._on_method_changed()
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._package = self._get_selected_package()
+        self._on_method_changed(max(self._group.index, 0))
 
     def _get_selected_package(self):
         """Get the currently selected package from main window."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-        return getattr(main_win, "package", None)
+        return getattr(self.main_window(), "package", None)
 
-    def _on_method_changed(self):
-        """Handle payment method change."""
-        selected = self._radio_group.checkedButton()
-        if selected:
-            self._selected_method = selected.text().replace("💵 ", "").replace("📱 ", "").replace("💳 ", "")
-            is_cash = "Tunai" in selected.text()
-            is_qris = "QRIS" in selected.text()
-            self._amount_input.setVisible(is_cash)
-            if is_cash:
-                self._amount_input.setText(str(self._package["price"]) if self._package else "")
-            self.logger.info("Payment method selected: %s", self._selected_method)
+    def _on_method_changed(self, index: int = -1):
+        """Update the right panel for the chosen method."""
+        index = self._group.index if index < 0 else index
+        key, label = METHODS[index]
+        self._selected_method = label
+        price = float((self._package or {}).get("price", 0))
+        self._total.setText(rupiah(price))
+        is_cash, is_qris = key == "cash", key == "qr"
+        self._qr.setVisible(is_qris)
+        self._amount_input.setVisible(is_cash)
+        if is_cash:
+            self._amount_input.setText(str(int(price)) if price else "")
+            self._panel_title.setText("Serahkan uang tunai kepada operator,\nlalu tekan Continue")
+        elif is_qris:
+            sid = getattr(self.main_window(), "session_id", "S-UNKNOWN")
+            self._qr.set_data(f"xinoobie://pay/{sid}/{int(price)}")
+            self._panel_title.setText("Scan untuk melakukan pembayaran")
+        else:
+            self._panel_title.setText(f"Pembayaran via {label}\nakan diproses setelah Continue")
+        self.logger.info("Payment method selected: %s", label)
 
     def _on_pay(self):
         """Handle payment confirmation."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            amount = float(self._amount_input.text().replace(",", "")) if self._amount_input.text() else 0
-            self._amount = amount
-            self.logger.info("Payment confirmed: %s %s", self._selected_method, amount)
-            main_win.show_screen("printing")
+        price = float((self._package or {}).get("price", 0))
+        text = self._amount_input.text().replace(",", "").replace(".", "").strip()
+        self._amount = float(text) if (self._amount_input.isVisible() and text.isdigit()) else price
+        self.logger.info("Payment confirmed: %s %s", self._selected_method, self._amount)
+        self.go("printing")

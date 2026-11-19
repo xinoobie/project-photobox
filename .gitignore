@@ -18,3 +18,7 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Local environments & caches
+venv2/
+pypi_cache/

@@ -1,269 +1,242 @@
-"""Live Preview Screen — camera feed placeholder.
+"""Live Preview Screen: real camera feed + pose tips.
 
-Displays a live camera preview. In Phase 1, shows a placeholder with status.
-Real camera integration in Phase 2.
+Shows the live feed of whatever camera the CameraManager finds (webcam, capture
+card, camera in webcam mode, ...). Camera search runs in a worker thread so the
+kiosk UI never freezes, and a watchdog reconnects if the device drops.
 """
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QProgressBar, QMessageBox,
-)
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor
+import cv2
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QSizePolicy, QVBoxLayout
 
-from .base_screen import BaseScreen
 from app_core.config import Config
 from app_core.logging_config import get_logger
-from camera_engine import CameraManager, Camera
+from camera_engine import get_camera_manager
+
+from .. import art
+from ..theme import ACCENT_HI, heading, text_style
+from ..widgets import RoundButton, icon_pixmap
+from .base_screen import BaseScreen
 
 logger = get_logger("xinoobie.customer_interface.live_preview")
 
 config = Config.instance()
-_camera_mgr = CameraManager()
+_camera_mgr = get_camera_manager()
+
+TIPS = [("hand", "Pose V"), ("smile", "Smile"), ("eye", "Look Here")]
+
+
+class _ConnectWorker(QThread):
+    """Finds + opens a camera off the GUI thread (opening a device can take seconds)."""
+
+    done = Signal(object)  # CameraInfo | None
+
+    def __init__(self, mgr, preferred, allow_mock, parent=None):
+        super().__init__(parent)
+        self._mgr, self._preferred, self._allow_mock = mgr, preferred, allow_mock
+
+    def run(self):
+        info = None
+        try:
+            info = self._mgr.connect_best(self._preferred, allow_mock=self._allow_mock)
+            if info is None:  # maybe replugged on another port: rescan once
+                self._mgr.discover()
+                info = self._mgr.connect_best(self._preferred, allow_mock=self._allow_mock)
+        except Exception:
+            logger.exception("Camera connect failed")
+        self.done.emit(info)
 
 
 class LivePreviewScreen(BaseScreen):
-    """Live preview screen — placeholder for Phase 1."""
+    """Live camera preview with pose tips and the shutter button."""
+
+    FRAME_INTERVAL_MS = 33   # ~30 fps
+    WATCHDOG_MS = 2000
+
+    _STATES = {
+        "searching": ("#F59E0B", "Mencari kamera..."),
+        "connected": ("#22C55E", "Terhubung"),
+        "none": ("#EF4444", "Kamera tidak ditemukan"),
+        "lost": ("#EF4444", "Kamera terputus, menyambung ulang..."),
+    }
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._active_camera_id = None
-        self._preview_timer = QTimer(self)
-        self._preview_timer.timeout.connect(self._on_preview_tick)
-        self._preview_running = False
+        self._state = "searching"
+        self._worker = None
+        self._last_frame_id = -1
+        self._mirror = True
+        self._showing_frame = False
+        self._frame_timer = QTimer(self)
+        self._frame_timer.timeout.connect(self._on_frame_tick)
+        self._watchdog = QTimer(self)
+        self._watchdog.timeout.connect(self._on_watchdog)
 
+    # ---- UI ----------------------------------------------------------------
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
+        self._status_pill = QLabel()
+        lay = self.build_page(dark=True, header_right=self._status_pill, shadow=False,
+                              margins=(48, 32, 48, 32))
+        body = QHBoxLayout()
+        body.setSpacing(32)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
-
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
-
-        # Session info
-        session_label = QLabel("Sesi: —")
-        session_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; font-family: 'JetBrains Mono', monospace;"
-        )
-        top_layout.addWidget(session_label)
-
-        layout.addWidget(top_bar)
-
-        # Main preview area
-        preview_area = QFrame(self)
-        preview_area.setStyleSheet(
-            "QFrame { background-color: #0F172A; border-radius: 16px; "
-            "box-shadow: 0 8px 32px rgba(0,0,0,0.4); }"
-        )
-        preview_layout = QVBoxLayout(preview_area)
-        preview_layout.setContentsMargins(20, 20, 20, 20)
-
-        # Camera status indicator
-        self._camera_indicator = QLabel("○")
-        self._camera_indicator.setStyleSheet(
-            "color: #94A3B8; font-size: 24px; font-family: 'Segoe UI', sans-serif;"
-        )
-        self._camera_status_label = QLabel("Tidak Terhubung")
-        self._camera_status_label.setStyleSheet(
-            "color: #EF4444; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
-        )
-        self._camera_status_label.setAlignment(Qt.AlignCenter)
-        self._camera_connecting = False
-
-        # Preview area
+        left = QVBoxLayout()
         self._preview_label = QLabel("Menunggu kamera...")
         self._preview_label.setAlignment(Qt.AlignCenter)
+        # The pixmap must not drive the label's size (would grow every frame).
+        self._preview_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self._preview_label.setMinimumSize(480, 270)
+        self._set_preview_placeholder_style()
+        left.addWidget(self._preview_label, 1)
+        self._progress = QProgressBar()
+        self._progress.setRange(0, 0)  # indeterminate while searching for a camera
+        left.addWidget(self._progress)
+        body.addLayout(left, 7)
+
+        right = QVBoxLayout()
+        right.setSpacing(16)
+        t = QLabel("Tips Pose:")
+        t.setStyleSheet(heading(30, "#FFFFFF", 800))
+        right.addWidget(t)
+        for icon_name, text in TIPS:
+            row = QHBoxLayout()
+            row.setSpacing(16)
+            ic = QLabel()
+            ic.setFixedSize(60, 60)
+            ic.setAlignment(Qt.AlignCenter)
+            ic.setStyleSheet("background:rgba(255,255,255,0.12);border-radius:30px;")
+            ic.setPixmap(icon_pixmap(icon_name, "#FFFFFF", 30, 2))
+            lbl = QLabel(text)
+            lbl.setStyleSheet(text_style(24, "#FFFFFF", 600))
+            row.addWidget(ic)
+            row.addWidget(lbl, 1)
+            right.addLayout(row)
+        right.addStretch(1)
+        body.addLayout(right, 2)
+        lay.addLayout(body, 1)
+
+        bar = QHBoxLayout()
+        bar.setSpacing(24)
+        back = RoundButton("arrow-left", "glass", 72)
+        back.clicked.connect(self.nav("instructions"))
+        bar.addWidget(back)
+        bar.addStretch(1)
+        hint = QLabel("Tekan tombol untuk mulai!")
+        hint.setStyleSheet(text_style(26, "#FFFFFF", 600))
+        bar.addWidget(hint)
+        self._shutter = RoundButton("camera", "primary", 96, 44)
+        self._shutter.clicked.connect(self._on_start_session)
+        bar.addWidget(self._shutter)
+        bar.addStretch(1)
+        bar.addSpacing(72)
+        lay.addLayout(bar)
+        self._set_status("searching")
+
+    def _set_preview_placeholder_style(self):
         self._preview_label.setStyleSheet(
-            "background-color: #1E293B; border-radius: 12px;"
-            " border: 3px dashed #334155; font-size: 18px;"
-            " color: #64748B; font-family: 'Segoe UI', sans-serif;"
+            "background:rgba(255,255,255,0.07);border:2px dashed rgba(255,255,255,0.28);"
+            "border-radius:28px;font-size:22px;color:#CFC8F5;"
         )
-        preview_layout.addWidget(self._preview_label)
+        self._showing_frame = False
 
-        # Camera status row (replaces placeholder)
-        status_row = QHBoxLayout()
-        status_label = QLabel("Kamera:")
-        status_label.setStyleSheet(
-            "color: #94A3B8; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
+    def _set_status(self, state: str, detail: str = ""):
+        color, text = self._STATES[state]
+        self._state = state
+        self._status_pill.setText(f"●  {detail or text}")
+        self._status_pill.setStyleSheet(
+            f"color:{color};font-size:18px;font-weight:700;background:rgba(255,255,255,0.10);"
+            f"border:1.5px solid {color};border-radius:20px;padding:8px 20px;"
         )
-        status_row.addWidget(status_label)
-        status_row.addWidget(self._camera_indicator)
-        status_row.addWidget(self._camera_status_label)
-        preview_layout.addLayout(status_row)
-
-        # Countdown progress
-        countdown_label = QLabel("Countdown: 3")
-        countdown_label.setStyleSheet(
-            "font-size: 20px; color: #3B82F6; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        preview_layout.addWidget(countdown_label)
-
-        # Progress bar for camera connection
-        progress = QProgressBar()
-        progress.setMaximum(100)
-        progress.setValue(45)
-        progress.setStyleSheet(
-            "QProgressBar { border: 2px solid #334155; border-radius: 8px; "
-            "background-color: #0F172A; height: 8px; }"
-            "QProgressBar::chunk { background-color: #3B82F6; border-radius: 4px; }"
-        )
-        preview_layout.addWidget(progress)
-
-        # Buttons
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(16)
-
-        # Retake button
-        retake_btn = QPushButton("Retake")
-        retake_btn.setMinimumSize(160, 60)
-        retake_btn.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 12px; font-size: 18px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #475569; }"
-        )
-        retake_btn.clicked.connect(self._on_retake)
-        btn_row.addWidget(retake_btn)
-
-        # Start session button
-        start_btn = QPushButton("Mulai Sesi")
-        start_btn.setMinimumSize(200, 60)
-        start_btn.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 22px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #059669; }"
-        )
-        start_btn.clicked.connect(self._on_start_session)
-        btn_row.addWidget(start_btn)
-
-        preview_layout.addLayout(btn_row)
-
-        layout.addWidget(preview_area)
-
-        # Timer for preview tick
-        self._preview_timer.start(2000)  # 2 seconds
-
-    def _on_preview_tick(self):
-        """Update camera status and preview."""
-        connected = _camera_mgr.is_camera_connected(self._active_camera_id)
-        if connected != self._preview_running:
-            self._preview_running = connected
-            self._update_camera_status(connected)
-            if connected:
-                self._preview_label.setText("🔴 Kamera Aktif")
-                self._camera_status_label.setText("Terhubung")
-                self._camera_status_label.setStyleSheet(
-                    "color: #10B981; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
-                )
-            else:
-                self._preview_label.setText("📷 Kamera Tidak Aktif")
-                self._camera_status_label.setText("Tidak Terhubung")
-                self._camera_status_label.setStyleSheet(
-                    "color: #EF4444; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
-                )
-
-    def _update_camera_status(self, connected: bool):
-        """Update UI for camera connection state."""
-        self._preview_running = connected
-        if connected:
-            self._camera_indicator.setText("⏺")
-            self._camera_indicator.setStyleSheet(
-                "color: #10B981; font-size: 48px; font-family: 'Segoe UI', sans-serif;"
-            )
-            self._camera_status_label.setText("Terhubung")
-            self._camera_status_label.setStyleSheet(
-                "color: #10B981; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
-            )
-        else:
-            self._camera_indicator.setText("○")
-            self._camera_indicator.setStyleSheet(
-                "color: #94A3B8; font-size: 48px; font-family: 'Segoe UI', sans-serif;"
-            )
-            self._camera_status_label.setText("Tidak Terhubung")
-            self._camera_status_label.setStyleSheet(
-                "color: #EF4444; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
-            )
-
-    def _on_retake(self):
-        """Handle retake button."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.show_screen("retake")
 
     def _on_start_session(self):
-        """Handle start session."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
+        self.logger.info("Start session triggered: %s", getattr(self.main_window(), "session_id", "S-UNKNOWN"))
+        self.go("countdown")
 
-        if main_win:
-            session_id = main_win.session_id or "S-UNKNOWN"
-            self.logger.info("Start session triggered: %s", session_id)
-            main_win.show_screen("countdown")
-
+    # ---- camera lifecycle ------------------------------------------------------
     def showEvent(self, event):
-        """Handle screen show — initialize camera."""
+        """Screen shown: make sure a camera is open and start rendering."""
         super().showEvent(event)
-        self._connect_camera()
+        self._start_camera()
 
     def hideEvent(self, event):
-        """Handle screen hide — disconnect camera."""
-        self._disconnect_camera()
+        """Stop rendering. The camera stays open: countdown/capture need it.
+
+        It is released in MainApplicationWindow.closeEvent.
+        """
+        self._frame_timer.stop()
+        self._watchdog.stop()
         super().hideEvent(event)
 
-    def _connect_camera(self):
-        """Connect to the active camera."""
-        if _camera_mgr.list_cameras():
-            self._active_camera_id = _camera_mgr.list_cameras()[0].device_id
-            status = _camera_mgr.connect(self._active_camera_id)
-            if status:
-                self._connect_camera_success()
-
-    def _connect_camera_success(self):
-        self._camera_connecting = False
-        self._preview_running = True
-        self._preview_label.setText("🔴 Kamera Aktif")
-        self._camera_status_label.setText("Terhubung")
-        self._camera_status_label.setStyleSheet(
-            "color: #10B981; font-family: 'Segoe UI', sans-serif; font-size: 16px;"
+    def _start_camera(self):
+        if _camera_mgr.is_camera_connected():
+            self._on_camera_ready(_camera_mgr.get_active().get_info())
+            return
+        if self._worker is not None and self._worker.isRunning():
+            return
+        self._set_status("searching")
+        self._progress.setRange(0, 0)
+        self._progress.show()
+        settings = config.camera_settings
+        self._worker = _ConnectWorker(
+            _camera_mgr, settings.get("device_id"), bool(settings.get("allow_mock_fallback", False)), self
         )
-        _camera_mgr.start_preview(self._active_camera_id)
+        self._worker.done.connect(self._on_connect_done)
+        self._worker.start()
 
-    def _disconnect_camera(self):
-        """Disconnect from the active camera."""
-        if self._active_camera_id is not None:
-            _camera_mgr.stop_preview(self._active_camera_id)
-        self._preview_running = False
+    def _on_connect_done(self, info):
+        self._progress.hide()
+        if info is None:
+            self._set_status("none")
+            self._preview_label.setPixmap(QPixmap())
+            self._set_preview_placeholder_style()
+            self._preview_label.setText(
+                "📷  Kamera tidak ditemukan\nPeriksa kabel/driver, atau aplikasi lain yang memakai kamera"
+            )
+            self._watchdog.start(3000)  # keep trying
+            return
+        self._on_camera_ready(info)
+
+    def _on_camera_ready(self, info):
+        self._progress.hide()
+        self._mirror = bool(config.camera_settings.get("mirror_preview", True))
+        self._last_frame_id = -1
+        self._set_status("connected", f"Terhubung: {info.label}")
+        self._frame_timer.start(self.FRAME_INTERVAL_MS)
+        self._watchdog.start(self.WATCHDOG_MS)
+        self.logger.info("Preview using %s (%dx%d)", info.device_id, info.resolution_width, info.resolution_height)
+
+    def _on_watchdog(self):
+        """Detect a dropped camera and bring it back."""
+        if _camera_mgr.is_camera_connected():
+            return
+        if self._state == "connected":
+            self._frame_timer.stop()
+            self._set_status("lost")
+        self._start_camera()
+
+    def _on_frame_tick(self):
+        fid = _camera_mgr.frame_id()
+        if fid == self._last_frame_id:
+            return
+        frame = _camera_mgr.read_frame()
+        if frame is None:
+            return
+        self._last_frame_id = fid
+        lw, lh = self._preview_label.width(), self._preview_label.height()
+        if lw < 2 or lh < 2:
+            return
+        h, w = frame.shape[:2]
+        scale = min(lw / w, lh / h)
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        frame = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR)
+        if self._mirror:  # preview only: saved photos are never mirrored
+            frame = cv2.flip(frame, 1)
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        image = QImage(rgb.data, nw, nh, rgb.strides[0], QImage.Format_RGB888).copy()
+        if not self._showing_frame:
+            self._preview_label.setStyleSheet("background:transparent;border:none;")
+            self._showing_frame = True
+        self._preview_label.setPixmap(art.rounded_pixmap(image, nw, nh, 28))

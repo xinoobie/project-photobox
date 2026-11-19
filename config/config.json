@@ -36,7 +36,11 @@
         "aperture": "f/2.8",
         "auto_focus": false
       }
-    }
+    },
+    "resolution": {"width": 1920, "height": 1080},
+    "mirror_preview": true,
+    "allow_mock_fallback": false,
+    "max_probe_devices": 6
   },
   "session": {
     "default_layout": "2x6",

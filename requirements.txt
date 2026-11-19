@@ -43,6 +43,12 @@ screeninfo>=0.8.1
 cleaner>=0.3.0
 ```
 
+### Camera (optional)
+```txt
+# Windows only: friendly camera names in the camera list
+pygrabber>=0.2
+```
+
 ### Testing
 ```txt
 pytest>=8.0.0

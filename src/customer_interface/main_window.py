@@ -172,6 +172,11 @@ class MainApplicationWindow(QMainWindow):
     def closeEvent(self, event):
         """Clean up on close."""
         self.logger.info("Application closing")
+        try:
+            from camera_engine import get_camera_manager
+            get_camera_manager().shutdown()
+        except Exception as exc:
+            logger.warning("Camera shutdown failed: %s", exc)
         # Clean temp dir on close
         try:
             import shutil

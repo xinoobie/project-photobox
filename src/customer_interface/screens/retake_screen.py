@@ -1,180 +1,67 @@
-"""Retake Screen — select photo to retake.
-
-Display recent photos and allow the user to select one for re-taking.
-"""
+"""Retake screen: redo any photo you are not happy with."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QListWidget, QListWidgetItem,
-    QMessageBox,
-)
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout
 
-from .base_screen import BaseScreen
 from app_core.config import Config
-import os
+
+from ..widgets import Button, PhotoTile, title_block
+from .base_screen import BaseScreen
 
 config = Config.instance()
 
 
 class RetakeScreen(BaseScreen):
-    """Retake screen — let user select photo to retake."""
+    """Pick which photo to retake (limited by the package's retake count)."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._photo_count = 2
+        self._retakes_left = 3
 
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
+        self._lay = self.build_page()
+        self._title_holder = QVBoxLayout()
+        self._lay.addLayout(self._title_holder)
+        self._row = QHBoxLayout()
+        self._row.setSpacing(28)
+        self._lay.addLayout(self._row, 1)
+        self.add_footer(self._lay, self._on_next, "Lanjut", on_back=self.nav("capture"))
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
-
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
-
-        title = QLabel("Retake Foto")
-        title.setStyleSheet(
-            "font-size: 28px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        top_layout.addWidget(title)
-
-        layout.addWidget(top_bar)
-
-        # Main content
-        content = QWidget(self)
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(24, 24, 24, 24)
-        content_layout.setSpacing(16)
-
-        # Instruction
-        instruction = QLabel("Pilih foto yang ingin di-retake")
-        instruction.setStyleSheet(
-            "font-size: 18px; color: #94A3B8; font-family: 'Segoe UI', sans-serif;"
-        )
-        instruction.setAlignment(Qt.AlignCenter)
-        content_layout.addWidget(instruction)
-
-        # Photo list
-        list_widget = QListWidget()
-        list_widget.setStyleSheet(
-            "QListWidget { background: transparent; border: none; "
-            "outline: none; }"
-            "QListWidget::item { height: 150px; padding: 12px; "
-            "border-radius: 10px; margin: 8px; }"
-            "QListWidget::item:selected { background-color: #3B82F6; "
-            "color: white; }"
-        )
-
-        for i in range(self._photo_count):
-            item = QListWidgetItem(list_widget)
-            item.setData(Qt.UserRole, i)
-
-            # Photo preview
-            photo_img = QLabel(f"📷 Foto {i+1}")
-            photo_img.setStyleSheet(
-                "background-color: #334155; border-radius: 10px; "
-                "border: 2px solid #475569; display: flex; "
-                "align-items: center; justify-content: center; "
-                "font-size: 20px; color: #64748B;"
-            )
-            photo_img.setFixedSize(140, 140)
-
-            # Action buttons
-            btn = QPushButton("Retake")
-            btn.setStyleSheet(
-                "QPushButton { background-color: #3B82F6; color: white; "
-                "border-radius: 8px; font-size: 14px; font-weight: 600; }"
-                "QPushButton:hover { background-color: #1D4ED8; }"
-            )
-            btn.clicked.connect(lambda _, idx=i: self._on_retake(idx))
-
-            row = QHBoxLayout()
-            row.addWidget(photo_img)
-            row.addWidget(btn)
-
-            row_widget = QWidget()
-            row_widget.setLayout(row)
-            list_widget.addItem(item)
-            list_widget.setItemWidget(item, row_widget)
-
-        content_layout.addWidget(list_widget)
-
-        # Bottom buttons
-        bottom = QHBoxLayout()
-        bottom.addStretch(1)
-
-        back_btn = QPushButton("Kembali")
-        back_btn.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 8px; font-size: 16px; }"
-            "QPushButton:hover { background-color: #475569; }"
-        )
-        bottom.addWidget(back_btn)
-
-        bottom.addStretch(1)
-
-        next_btn = QPushButton("Lanjut →")
-        next_btn.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 20px; font-weight: 700; "
-            "min-width: 200px; }"
-            "QPushButton:hover { background-color: #059669; }"
-            "QPushButton:disabled { background-color: #4B5563; }"
-        )
-        next_btn.clicked.connect(self._on_next)
-        bottom.addWidget(next_btn)
-
-        content_layout.addLayout(bottom)
-        layout.addWidget(content)
+    def showEvent(self, event):
+        super().showEvent(event)
+        for lay in (self._title_holder, self._row):
+            while lay.count():
+                item = lay.takeAt(0)
+                if item.widget():
+                    item.widget().deleteLater()
+        mw = self.main_window()
+        pkg = getattr(mw, "package", None) or {}
+        self._retakes_left = int(pkg.get("retake_limit", 3))
+        imgs = self.photos(int(pkg.get("photo_count", 2)))
+        self._title_holder.addWidget(title_block("Ulangi Foto?", f"Sisa retake: {self._retakes_left}x"))
+        self._row.addStretch(1)
+        for idx, im in enumerate(imgs):
+            col = QVBoxLayout()
+            col.setSpacing(14)
+            tile = PhotoTile(im, radius=24)
+            tile.setCursor(Qt.ArrowCursor)
+            tile.setMinimumSize(140, 175)
+            tile.setMaximumSize(300, 375)
+            col.addWidget(tile)
+            btn = Button("Ulangi", "ghost", icon="refresh", height=60, font_size=20)
+            btn.clicked.connect(self.cb(self._on_retake, idx))
+            col.addWidget(btn)
+            self._row.addLayout(col)
+        self._row.addStretch(1)
 
     def _on_retake(self, idx: int):
-        """Handle retake selection."""
-        self.logger.info("Retake selected: photo %d", idx)
-        # In demo, just go back to capture
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.show_screen("capture")
+        if self._retakes_left <= 0:
+            return
+        self._retakes_left -= 1
+        self.logger.info("Retake photo %d (%d left)", idx + 1, self._retakes_left)
+        self.go("capture")
 
     def _on_next(self):
-        """Handle next button."""
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.show_screen("capture")
+        self.go("photo_selection")

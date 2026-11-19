@@ -1,277 +1,107 @@
-"""Package Selection Screen.
-
-Display available packages (name, photo count, price, retake limit) for selection.
-"""
+"""Package Selection screen."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QScrollArea, QListWidget, QListWidgetItem,
-    QMessageBox,
-)
-from PySide6.QtCore import Qt, Signal
-
-from .base_screen import BaseScreen
 from app_core.config import Config
 from app_core.logging_config import get_logger
-from app_core.utils import ensure_dir
-
-from database.models import Package, Base, User, Role
+from database.models import Package, Base, User, Role  # noqa: F401
 from database.database import Database
+
+from ..theme import ACCENT, INK, MUTED, heading, text_style
+from ..widgets import OptionCard, OptionGroup, pill_label, icon_pixmap
+from .base_screen import BaseScreen
 
 config = Config.instance()
 db = Database(config.db_path)
 logger = get_logger("xinoobie.customer_interface.packages")
 
-# Load ORM models
-from app_core import config as app_config  # noqa: F401
-
 
 def _load_packages():
-    """Load packages from database (async)."""
-    try:
-        loop = __import__("asyncio").get_event_loop()
-        # Simpler: use a blocking approach for now
-        # In a real app, this would use async
-        # For Phase 1, return placeholder packages
-        return {
-            "Default 2x6 Strip": {"id": 1, "name": "Default 2x6 Strip",
-                                   "photo_count": 2, "price": 25000,
-                                   "retake_limit": 3},
-            "Premium 2x6 Strip": {"id": 2, "name": "Premium 2x6 Strip",
-                                   "photo_count": 2, "price": 35000,
-                                   "retake_limit": 5},
-            "4x6 Single Photo": {"id": 3, "name": "4x6 Single Photo",
-                                  "photo_count": 1, "price": 15000,
-                                  "retake_limit": 2},
-            "1:1 Digital": {"id": 4, "name": "1:1 Digital Photo",
-                            "photo_count": 1, "price": 12000,
-                            "retake_limit": 1},
-        }
-    except Exception as exc:
-        logger.warning("Error loading packages: %s", exc)
-        return {}
+    """Placeholder packages (Phase 1). Replace with a database query later."""
+    return {
+        "Basic": {"id": 1, "name": "Basic", "label": "1 Strip", "photo_count": 1,
+                  "price": 20000, "retake_limit": 2, "icon": "image"},
+        "Standard": {"id": 2, "name": "Standard", "label": "2 Strip", "photo_count": 2,
+                     "price": 35000, "retake_limit": 3, "icon": "image", "recommended": True},
+        "Premium": {"id": 3, "name": "Premium", "label": "4 Strip", "photo_count": 4,
+                    "price": 50000, "retake_limit": 5, "icon": "sparkles"},
+    }
+
+
+def rupiah(value: float) -> str:
+    return "Rp " + f"{value:,.0f}".replace(",", ".")
 
 
 class PackageScreen(BaseScreen):
-    """Package selection screen."""
+    """Pick a photo package."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._selected_package = None
+        self._packages = _load_packages()
 
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
-        self._packages = _load_packages()
-        self._selected_package = None
+        lay = self.build_page("Pilih Paket Foto")
+        lay.addStretch(1)
+        row = QHBoxLayout()
+        row.setSpacing(36)
+        row.addStretch(1)
+        cards = []
+        for name, data in self._packages.items():
+            cards.append(self._create_package_widget(name, data))
+            row.addWidget(cards[-1])
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addStretch(1)
+        self._names = list(self._packages)
+        self._group = OptionGroup(cards, self._on_index)
+        rec = next((i for i, d in enumerate(self._packages.values()) if d.get("recommended")), 0)
+        self._group.select(rec)
+        self.add_footer(lay, self._on_next, "Next", on_back=self.nav("language"))
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
-
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
-
-        title = QLabel("Pilih Paket")
-        title.setStyleSheet(
-            "font-size: 28px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        top_layout.addWidget(title)
-
-        layout.addWidget(top_bar)
-
-        # Main content
-        content = QWidget(self)
-        content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(24, 20, 24, 20)
-        content_layout.setSpacing(16)
-
-        # Header
-        header = QHBoxLayout()
-        header.addWidget(QLabel("PILIH PAKET"))
-        header.addStretch(1)
-        content_layout.addLayout(header)
-
-        # Scrollable package list
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setStyleSheet(
-            "QScrollArea { border: none; background: transparent; }"
-            "QScrollBar:vertical { width: 8px; background: #0F172A; "
-            "border-radius: 4px; }"
-            "QScrollBar::handle:vertical { background: #3B82F6; "
-            "border-radius: 4px; min-height: 30px; }"
-        )
-
-        list_widget = QListWidget()
-        list_widget.setStyleSheet(
-            "QListWidget { background: transparent; border: none; "
-            "outline: none; }"
-            "QListWidget::item { height: 90px; padding: 12px; "
-            "border-radius: 10px; margin: 6px; }"
-            "QListWidget::item:selected { background-color: #3B82F6; "
-            "color: white; }"
-            "QListWidget::item:selected:!active { background-color: #1D4ED8; }"
-        )
-
-        if not self._packages:
-            empty = QLabel("Tidak ada paket tersedia")
-            empty.setStyleSheet(
-                "color: #94A3B8; font-size: 18px; padding: 40px; "
-                "text-align: center;"
-            )
-            list_widget.addItem(empty)
+    def _create_package_widget(self, pkg_name: str, pkg_data: dict) -> OptionCard:
+        card = OptionCard()
+        card.flex(240, 300, 380, 470)
+        v = QVBoxLayout(card)
+        v.setContentsMargins(24, 22, 24, 26)
+        v.setSpacing(6)
+        v.setAlignment(Qt.AlignHCenter)
+        if pkg_data.get("recommended"):
+            v.addWidget(pill_label("Recommended", ACCENT), alignment=Qt.AlignHCenter)
         else:
-            for pkg_name, pkg_data in self._packages.items():
-                item = QListWidgetItem(list_widget)
-                item.setData(Qt.UserRole, pkg_name)
-                item.setSizeHint(
-                    QWidget().sizeHint()  # placeholder
-                )
+            v.addSpacing(34)
+        ic = QLabel()
+        ic.setAlignment(Qt.AlignCenter)
+        ic.setPixmap(icon_pixmap(pkg_data.get("icon", "image"), ACCENT, 64, 1.8))
+        v.addWidget(ic)
+        for text, style in (
+            (pkg_name, heading(36, INK, 800)),
+            (pkg_data["label"], text_style(22, MUTED, 600)),
+            (rupiah(pkg_data["price"]), heading(40, ACCENT, 800)),
+            (f"Retake: {pkg_data['retake_limit']}x", text_style(20, MUTED, 500)),
+        ):
+            lbl = QLabel(text)
+            lbl.setAlignment(Qt.AlignCenter)
+            lbl.setStyleSheet(style)
+            v.addWidget(lbl)
+        v.addStretch(1)
+        return card
 
-                # Create a custom widget for the item
-                pkg_widget = self._create_package_widget(pkg_name, pkg_data)
-                list_widget.setItemWidget(item, pkg_widget)
-
-        scroll.setWidget(list_widget)
-        content_layout.addWidget(scroll)
-
-        # Bottom buttons
-        bottom = QHBoxLayout()
-        bottom.addStretch(1)
-
-        back_btn = QPushButton("Kembali")
-        back_btn.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 8px; font-size: 16px; }"
-            "QPushButton:hover { background-color: #475569; }"
-        )
-        bottom.addWidget(back_btn)
-
-        bottom.addStretch(1)
-
-        if self._packages:
-            next_btn = QPushButton("Lanjut →")
-            next_btn.setStyleSheet(
-                "QPushButton { background-color: #10B981; color: white; "
-                "border-radius: 12px; font-size: 20px; font-weight: 700; "
-                "min-width: 200px; }"
-                "QPushButton:hover { background-color: #059669; }"
-                "QPushButton:disabled { background-color: #4B5563; }"
-            )
-            next_btn.clicked.connect(self._on_next)
-            bottom.addWidget(next_btn)
-
-        content_layout.addLayout(bottom)
-        layout.addWidget(content)
-
-    def _create_package_widget(self, pkg_name: str, pkg_data: dict) -> QWidget:
-        """Create a package item widget."""
-        container = QFrame()
-        container.setStyleSheet(
-            "QFrame { background-color: #0F172A; border-radius: 10px; "
-            "padding: 12px; }"
-            "QFrame:hover { background-color: #1E293B; }"
-        )
-        layout = QVBoxLayout(container)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(6)
-
-        # Package name
-        name_label = QLabel(pkg_name)
-        name_label.setStyleSheet(
-            "font-size: 18px; font-weight: 600; color: #F8FAFC; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        layout.addWidget(name_label)
-
-        # Price
-        price_label = QLabel(f"Rp {pkg_data['price']:,.0f}")
-        price_label.setStyleSheet(
-            "font-size: 20px; font-weight: 700; color: #10B981; "
-            "font-family: 'JetBrains Mono', monospace;"
-        )
-        layout.addWidget(price_label)
-
-        # Features
-        features = [
-            f"{pkg_data['photo_count']} foto",
-            f"Retake: {pkg_data['retake_limit']}x",
-        ]
-        features_label = QLabel(" | ".join(features))
-        features_label.setStyleSheet(
-            "font-size: 14px; color: #94A3B8; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        layout.addWidget(features_label)
-
-        # Select button
-        select_btn = QPushButton("Pilih")
-        select_btn.setStyleSheet(
-            "QPushButton { background-color: #3B82F6; color: white; "
-            "border-radius: 8px; font-size: 14px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #1D4ED8; }"
-        )
-        select_btn.clicked.connect(
-            lambda: self._on_select(pkg_name, pkg_data)
-        )
-        layout.addWidget(select_btn)
-
-        return container
+    def _on_index(self, i: int):
+        name = self._names[i]
+        self._selected_package = self._packages[name]
+        self.logger.info("Package selected: %s (%s)", name, self._selected_package["price"])
 
     def _on_select(self, pkg_name: str, pkg_data: dict):
-        """Handle package selection."""
-        self._selected_package = pkg_data
-        self.logger.info("Package selected: %s (%s)", pkg_name, pkg_data["price"])
-        # Highlight selected in list
-        for i in range(self.findChild(QListWidget)):
-            pass  # Not used in this approach
-        # Emit signal or show confirmation
-        self._show_selection_confirm(pkg_name, pkg_data)
-
-    def _show_selection_confirm(self, pkg_name: str, pkg_data: dict):
-        """Show confirmation that package is selected."""
-        from PySide6.QtWidgets import QMessageBox
-        QMessageBox.information(
-            self, "Paket Terpilih",
-            f"Paket '{pkg_name}' dipilih! Harga: Rp {pkg_data['price']:,.0f}\n"
-            f"Foto: {pkg_data['photo_count']}  |  Retake: {pkg_data['retake_limit']}x",
-        )
+        self._group.select(self._names.index(pkg_name))
 
     def _on_next(self):
-        """Handle next button."""
         if not self._selected_package:
-            QMessageBox.warning(
-                self, "Pilih Paket", "Silakan pilih paket terlebih dahulu."
-            )
             return
-
-        # Navigate to next screen
-        from ..main_window import MainApplicationWindow
-        main_win = None
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            main_win.package = self._selected_package
-            main_win.show_screen("layout")
+        mw = self.main_window()
+        if mw is not None:
+            mw.package = self._selected_package
+        self.go("layout")

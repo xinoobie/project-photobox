@@ -1,155 +1,71 @@
-"""Language Selection Screen.
-
-Customer chooses between Indonesian (id) and English (en).
-Sets preferred language in config and moves to package selection.
-"""
+"""Language Selection screen."""
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QFrame, QButtonGroup,
-)
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 
-from .base_screen import BaseScreen
 from app_core.config import Config
+from app_core.utils import generate_session_id
+
+from ..theme import INK, MUTED, heading, text_style
+from ..widgets import FlagBadge, OptionCard, OptionGroup
+from .base_screen import BaseScreen
 
 config = Config.instance()
 
+LANGS = [("id", "Bahasa Indonesia", "Indonesia"), ("en", "English", "English"), ("ja", "日本語", "Japanese")]
+
 
 class LanguageScreen(BaseScreen):
-    """Language selection screen."""
+    """Choose the language (id / en / ja)."""
 
     def setup_ui(self):
-        self.setMinimumSize(1920, 1080)
+        lay = self.build_page("Pilih Bahasa / Language")
+        lay.addStretch(1)
+        row = QHBoxLayout()
+        row.setSpacing(36)
+        row.addStretch(1)
+        cards = []
+        for code, name, sub in LANGS:
+            card = OptionCard()
+            card.flex(220, 260, 360, 380)
+            v = QVBoxLayout(card)
+            v.setAlignment(Qt.AlignCenter)
+            v.setSpacing(18)
+            v.addStretch(1)
+            v.addWidget(FlagBadge(code, 110), alignment=Qt.AlignCenter)
+            n = QLabel(name)
+            n.setAlignment(Qt.AlignCenter)
+            n.setWordWrap(True)
+            n.setStyleSheet(heading(32, INK, 700))
+            v.addWidget(n)
+            v.addStretch(1)
+            row.addWidget(card)
+            cards.append(card)
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addStretch(1)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
-        # Top bar
-        top_bar = QFrame(self)
-        top_bar.setFixedHeight(100)
-        top_bar.setStyleSheet("background-color: #0F172A; border-radius: 0;")
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(30, 20, 30, 20)
-        top_layout.setSpacing(16)
-
-        back_btn = QPushButton("←")
-        back_btn.setFixedSize(44, 44)
-        back_btn.setStyleSheet(
-            "QPushButton { color: #94A3B8; font-size: 24px; }"
-            "QPushButton:hover { color: #F8FAFC; background-color: #334155; }"
-        )
-        top_layout.addWidget(back_btn)
-        top_layout.addStretch(1)
-
-        title = QLabel("Pilih Bahasa")
-        title.setStyleSheet(
-            "font-size: 28px; color: #F8FAFC; font-weight: 700; "
-            "font-family: 'Segoe UI', sans-serif;"
-        )
-        top_layout.addWidget(title)
-
-        layout.addWidget(top_bar)
-
-        # Main card
-        card = QFrame(self)
-        card.setStyleSheet(
-            "QFrame { background-color: #1E293B; border-radius: 16px; "
-            "box-shadow: 0 8px 32px rgba(0,0,0,0.3); }"
-        )
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(40, 36, 40, 36)
-        card_layout.setSpacing(24)
-
-        # Instruction
-        instruction = QLabel("Pilih bahasa yang Anda inginkan")
-        instruction.setStyleSheet(
-            "font-size: 18px; color: #94A3B8; text-align: center;"
-        )
-        card_layout.addWidget(instruction)
-
-        # Language list
-        lang_list = QVBoxLayout()
-        lang_list.setSpacing(16)
-
-        lang_id = QPushButton("🇮🇩  Bahasa Indonesia")
-        lang_id.setMinimumHeight(72)
-        lang_id.setStyleSheet(
-            "QPushButton { background-color: #3B82F6; color: white; "
-            "border-radius: 12px; font-size: 20px; font-weight: 600; "
-            "border: 3px solid #3B82F6; }"
-            "QPushButton:hover { background-color: #1D4ED8; }"
-            "QPushButton:checked { background-color: #0B1220; }"
-        )
-        lang_id.setCheckable(True)
-        lang_id.setChecked(True)  # Default Indonesian
-        lang_list.addWidget(lang_id)
-
-        lang_en = QPushButton("🇺🇸  English")
-        lang_en.setMinimumHeight(72)
-        lang_en.setStyleSheet(
-            "QPushButton { background-color: #334155; color: #94A3B8; "
-            "border-radius: 12px; font-size: 20px; font-weight: 600; "
-            "border: 3px solid #334155; }"
-            "QPushButton:hover { background-color: #475569; }"
-            "QPushButton:checked { background-color: #0B1220; "
-            "border: 3px solid #3B82F6; }"
-        )
-        lang_en.setCheckable(True)
-        lang_list.addWidget(lang_en)
-
-        card_layout.addLayout(lang_list)
-
-        # Proceed button
-        proceed = QPushButton("Lanjut")
-        proceed.setMinimumSize(400, 72)
-        proceed.setStyleSheet(
-            "QPushButton { background-color: #10B981; color: white; "
-            "border-radius: 12px; font-size: 22px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #059669; }"
-        )
-        proceed.clicked.connect(self._on_proceed)
-        card_layout.addWidget(proceed)
-
-        layout.addWidget(card)
+        self._codes = [c for c, _, _ in LANGS]
+        self._group = OptionGroup(cards)
+        current = str(config.language or "id")[:2]
+        self._group.select(self._codes.index(current) if current in self._codes else 0)
+        self.add_footer(lay, self._on_proceed, "Continue", on_back=self.nav("welcome"))
 
     def _on_proceed(self):
-        """Handle proceed to package selection."""
-        # Determine which radio is checked
-        from .screens import get_screen
-        from ..main_window import MainApplicationWindow
+        mw = self.main_window()
+        selected_lang = self._codes[max(self._group.index, 0)]
+        Config.instance()._data["language"] = selected_lang
+        try:
+            import json
 
-        w = self.parent()
-        while w:
-            from ..main_window import MainApplicationWindow
-            if isinstance(w, MainApplicationWindow):
-                main_win = w
-                break
-            w = w.parent()
-
-        if main_win:
-            # Set language in config
-            is_id = self.findChild(QPushButton, "lang_id")
-            is_en = self.findChild(QPushButton, "lang_en")
-            selected_lang = "id" if is_id and is_id.isChecked() else "en"
-            Config.instance()._data["language"] = selected_lang
-            Config.instance()._data["language"] = selected_lang
-
-            # Save to config file
-            try:
-                config_path = Config.instance().data_dir / "config.json"
-                # Simple save - just the language setting
-                import json
-                save_data = {"language": selected_lang}
-                config_path.parent.mkdir(parents=True, exist_ok=True)
-                config_path.write_text(
-                    json.dumps(save_data, indent=2), encoding="utf-8"
-                )
-                self.logger.info("Language set to: %s", selected_lang)
-            except Exception as exc:
-                self.logger.warning("Could not save language config: %s", exc)
-
-            main_win.show_screen("package")
+            config_path = Config.instance().data_dir / "config.json"
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+            config_path.write_text(json.dumps({"language": selected_lang}, indent=2), encoding="utf-8")
+            self.logger.info("Language set to: %s", selected_lang)
+        except Exception as exc:
+            self.logger.warning("Could not save language config: %s", exc)
+        if mw is not None and not getattr(mw, "session_id", None):
+            mw.session_id = generate_session_id("S")
+        self.go("package")
