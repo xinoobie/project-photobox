@@ -147,9 +147,9 @@ class PaymentGateway:
     def __init__(self, config: Optional[Config] = None) -> None:
         self._config = config or Config.instance()
         payment_cfg = self._config.payment_settings or {}
-        self._sim = not bool(
-            payment_cfg.get("acquirer_merchant_id") or payment_cfg.get("acquirer_merchant_id", "")
-        )
+        # Simulation is only allowed in explicit test mode (fail-closed default).
+        # Never auto-fallback to simulation just because credentials are missing.
+        self._sim = str(payment_cfg.get("mode", "customer")).lower() == "test"
 
     def initiate_payment(self, session_id: str, amount: float,
                          payment_method: str = "gateway") -> dict:

@@ -7,6 +7,8 @@ verify/refund flows are exercised against a seeded session + transaction.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import sqlite3
 
 import pytest
@@ -17,7 +19,7 @@ from app_core.config import Config
 
 
 @pytest.fixture()
-def client():
+def client(test_db):
     with TestClient(app) as c:
         # Authenticate as the seeded admin so protected endpoints accept calls.
         r = c.post("/api/auth/login",
@@ -27,9 +29,9 @@ def client():
         yield c
 
 
-def _seed_transaction() -> int:
+def _seed_transaction(db_path: Path) -> int:
     """Insert a role/user/package/session/transaction directly; return txn id."""
-    con = sqlite3.connect(str(Config.instance().db_path))
+    con = sqlite3.connect(db_path)
     cur = con.cursor()
     cur.execute(
         "INSERT OR IGNORE INTO roles (id, name, description, can_manage) "
@@ -144,8 +146,8 @@ class TestVouchers:
 
 
 class TestTransactionFlow:
-    def test_verify_then_refund(self, client):
-        txn_id = _seed_transaction()
+    def test_verify_then_refund(self, client, test_db):
+        txn_id = _seed_transaction(test_db)
 
         r = client.get(f"/api/sessions/{txn_id}/transactions")
         assert r.status_code == 200

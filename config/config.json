@@ -95,7 +95,12 @@
   "payment": {
     "default_amount": 25000,
     "supported_methods": ["cash", "qris_manual", "ewallet"],
-    "manual_qris_enabled": true
+    "manual_qris_enabled": true,
+    "acquirer_merchant_id": "",
+    "acquirer_client_key": "",
+    "sandbox": true,
+    "webhook_verify_signature": true,
+    "mode": "customer"
   },
   "api": {
     "host": "127.0.0.1",
