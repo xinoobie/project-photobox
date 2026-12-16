@@ -1,0 +1,47 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 34 items
+
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationFreshDatabase::test_column_exists_and_is_nullable_without_default PASSED [  2%]
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationFreshDatabase::test_column_is_in_fresh_schema PASSED [  5%]
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationFreshDatabase::test_d31_dedup_index_still_exists PASSED [  8%]
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationLegacyDatabase::test_existing_row_is_preserved_and_provider_id_is_null PASSED [ 11%]
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationLegacyDatabase::test_repeated_migration_is_idempotent PASSED [ 14%]
+tests/test_d32_provider_id_migration.py::TestProviderIdMigrationLegacyDatabase::test_no_backfill_from_payment_method_or_method_reference PASSED [ 17%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_vocabulary_is_exact PASSED [ 20%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[simulation-simulation] PASSED [ 23%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[midtrans-midtrans] PASSED [ 26%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[xendit-xendit] PASSED [ 29%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[Simulation (offline sandbox)-simulation] PASSED [ 32%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[Midtrans (sandbox)-midtrans] PASSED [ 35%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[Xendit (sandbox)-xendit] PASSED [ 38%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_known_identity[  XENDIT  -xendit] PASSED [ 41%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[None] PASSED [ 44%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[] PASSED [ 47%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[   ] PASSED [ 50%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[qris] PASSED [ 52%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[cash] PASSED [ 55%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_normalize_unknown_identity_is_none[unknown] PASSED [ 58%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_canonical_rejects_unknown_identity[None] PASSED [ 61%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_canonical_rejects_unknown_identity[] PASSED [ 64%]
+tests/test_d32_provider_identity.py::TestCanonicalProviderId::test_canonical_rejects_unknown_identity[qris] PASSED [ 67%]
+tests/test_d32_provider_identity.py::TestExpectedIdentity::test_reads_only_transactions_provider_id PASSED [ 70%]
+tests/test_d32_provider_identity.py::TestExpectedIdentity::test_legacy_null_is_unresolved PASSED [ 73%]
+tests/test_d32_provider_identity.py::TestExpectedIdentity::test_unknown_value_is_unresolved PASSED [ 76%]
+tests/test_d32_provider_identity.py::TestImmutabilityDecision::test_set_when_unset PASSED [ 79%]
+tests/test_d32_provider_identity.py::TestImmutabilityDecision::test_no_op_when_same PASSED [ 82%]
+tests/test_d32_provider_identity.py::TestImmutabilityDecision::test_conflict_when_different PASSED [ 85%]
+tests/test_d32_provider_identity.py::TestImmutabilityDecision::test_invalid_proposed_identity_rejected PASSED [ 88%]
+tests/test_d32_provider_identity.py::TestGuardedPersistence::test_sql_builder_is_guarded PASSED [ 91%]
+tests/test_d32_provider_identity.py::TestGuardedPersistence::test_persist_then_immutable_against_different_provider PASSED [ 94%]
+tests/test_d32_provider_identity.py::TestGuardedPersistence::test_same_provider_is_idempotent PASSED [ 97%]
+tests/test_d32_provider_identity.py::TestGuardedPersistence::test_invalid_identity_never_reaches_database PASSED [100%]
+
+============================= 34 passed in 4.33s ==============================

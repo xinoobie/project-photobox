@@ -153,8 +153,13 @@ CREATE TABLE IF NOT EXISTS transactions (
     amount          REAL NOT NULL,
     payment_method  TEXT NOT NULL,
     method_reference TEXT,
+    -- D3.2 canonical adapter identity: simulation|midtrans|xendit.
+    -- Nullable for legacy transactions; never guessed/backfilled.
+    provider_id     TEXT,
+    provider_transaction_id TEXT,
     status          TEXT NOT NULL,              -- pending, completed, failed, refunded
     refunded_amount REAL DEFAULT 0,
+    paid_at TEXT,
     voucher_code    TEXT,
     notes           TEXT,
     created_at      TEXT NOT NULL,
@@ -253,7 +258,8 @@ INSERT OR IGNORE INTO system_settings (key, value, description, updated_at) VALU
     ('retention_days', '90', 'Session photo retention in days', '2026-11-17T00:00:00Z'),
     ('kiosk_mode', 'false', 'Kiosk fullscreen mode', '2026-11-17T00:00:00Z'),
     ('auto_start', 'false', 'Auto-start on boot', '2026-11-17T00:00:00Z'),
-    ('max_retake_limit', '3', 'Maximum retake count per session', '2026-11-17T00:00:00Z');
+    ('max_retake_limit', '3', 'Maximum retake count per session', '2026-11-17T00:00:00Z'),
+    ('active_qris_provider_id', '', 'Active QRIS provider ID (midtrans|xendit|empty)', '2026-11-24T00:00:00Z');
 
 CREATE TABLE IF NOT EXISTS activity_logs (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

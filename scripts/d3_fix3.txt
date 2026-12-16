@@ -1,0 +1,248 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 7 items
+
+tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement FAILED [ 14%]
+tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change FAILED [ 28%]
+tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change FAILED [ 42%]
+tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn FAILED [ 57%]
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines FAILED [ 71%]
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines ERROR [ 71%]
+tests/test_d3_webhook_business_validation.py::test_invalid_signature_rejected_unchanged PASSED [ 85%]
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect FAILED [100%]
+
+=================================== ERRORS ====================================
+_______ ERROR at teardown of test_provider_txn_id_mismatch_quarantines ________
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_provider_txn_id_mismatch_0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_provider_txn_id_mismatch_0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-542\\test_provider_txn_id_mismatch_0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_provider_txn_id_mismatch_0\test.db
+================================== FAILURES ===================================
+______________ test_valid_webhook_accepts_and_grants_entitlement ______________
+
+client = <starlette.testclient.TestClient object at 0x0000017FAD94ED50>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_valid_webhook_accepts_and0/test.db')
+
+    def test_valid_webhook_accepts_and_grants_entitlement(client, test_db):
+        r = _post(client, raw_body=json.dumps(VALID_PAYLOAD))
+        assert r.status_code == 200
+        assert r.json()["result"] == "accepted"
+        assert _txn(test_db)["status"] == "paid"
+        assert _session_status(test_db) == "ready"
+        assert _entitlement_count(test_db) == 1
+        rows = _events(test_db)
+>       assert len(rows) == 1 and rows[0]["validation_status"] == "accepted"
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests\test_d3_webhook_business_validation.py:146: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_valid_webhook_accepts_and0\test.db
+---------------------------- Captured stderr setup ----------------------------
+16:37:18 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+---------------------------- Captured stderr call -----------------------------
+16:37:19 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+______________ test_amount_mismatch_quarantines_no_state_change _______________
+
+client = <starlette.testclient.TestClient object at 0x0000017FADDCBE50>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_amount_mismatch_quarantin0/test.db')
+
+    def test_amount_mismatch_quarantines_no_state_change(client, test_db):
+        payload = dict(VALID_PAYLOAD, amount=10000)
+        r = _post(client, raw_body=json.dumps(payload))
+        assert r.status_code == 200
+        assert r.json()["result"] == "rejected"
+        assert _txn(test_db)["status"] == "pending"
+        assert _entitlement_count(test_db) == 0
+        rows = _events(test_db)
+>       assert len(rows) == 1 and rows[0]["validation_status"] == "quarantined"
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests\test_d3_webhook_business_validation.py:159: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_amount_mismatch_quarantin0\test.db
+________________ test_currency_mismatch_quarantines_no_change _________________
+
+client = <starlette.testclient.TestClient object at 0x0000017FAD8AF050>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_currency_mismatch_quarant0/test.db')
+
+    def test_currency_mismatch_quarantines_no_change(client, test_db):
+        payload = dict(VALID_PAYLOAD, currency="USD")
+        r = _post(client, raw_body=json.dumps(payload))
+        assert r.status_code == 200
+        assert r.json()["result"] == "rejected"
+        assert _txn(test_db)["status"] == "pending"
+        rows = _events(test_db)
+>       assert len(rows) == 1 and rows[0]["validation_status"] == "quarantined"
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests\test_d3_webhook_business_validation.py:171: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_currency_mismatch_quarant0\test.db
+_________________ test_wrong_order_reference_rejected_no_txn __________________
+
+client = <starlette.testclient.TestClient object at 0x0000017FADCEA890>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_wrong_order_reference_rej0/test.db')
+
+    def test_wrong_order_reference_rejected_no_txn(client, test_db):
+        payload = dict(VALID_PAYLOAD, order_ref="SIM-ORDER-99999")
+        r = _post(client, raw_body=json.dumps(payload))
+        assert r.status_code == 200
+        assert r.json()["result"] == "rejected"
+        assert _txn(test_db)["status"] == "pending"
+        assert _entitlement_count(test_db) == 0
+        rows = _events(test_db)
+>       assert len(rows) == 1 and rows[0]["validation_status"] == "rejected"
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests\test_d3_webhook_business_validation.py:184: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_wrong_order_reference_rej0\test.db
+__________________ test_provider_txn_id_mismatch_quarantines __________________
+
+client = <starlette.testclient.TestClient object at 0x0000017FADBD1D10>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_provider_txn_id_mismatch_0/test.db')
+
+    def test_provider_txn_id_mismatch_quarantines(client, test_db):
+        _seed(test_db)
+        con = sqlite3.connect(test_db)
+>       con.execute(
+            "UPDATE transactions SET provider_transaction_id = 'SIM-TXN-EXACT' "
+            "WHERE id = 900")
+E       sqlite3.OperationalError: no such column: provider_transaction_id
+
+tests\test_d3_webhook_business_validation.py:192: OperationalError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_provider_txn_id_mismatch_0\test.db
+___________________ test_duplicate_webhook_no_double_effect ___________________
+
+client = <starlette.testclient.TestClient object at 0x0000017FAD7588D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-542/test_duplicate_webhook_no_doub0/test.db')
+
+    def test_duplicate_webhook_no_double_effect(client, test_db):
+        raw = json.dumps(VALID_PAYLOAD)
+        r1 = _post(client, raw_body=raw, signature=None)
+        r2 = _post(client, raw_body=raw, signature=None)
+        assert r1.status_code == 200 and r1.json()["result"] == "accepted"
+>       assert r2.status_code == 200 and r2.json()["result"] == "duplicate"
+E       AssertionError: assert (200 == 200 and 'accepted' == 'duplicate'
+E        +  where 200 = <Response [200 OK]>.status_code
+E         
+E         - duplicate
+E         + accepted)
+
+tests\test_d3_webhook_business_validation.py:224: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-542\test_duplicate_webhook_no_doub0\test.db
+---------------------------- Captured stderr call -----------------------------
+16:37:31 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+16:37:32 | WARNING  | xinoobie.api.payment | Late payment ignored: payment.success for closed transaction 900 (status=paid, order_ref=SIM-ORDER-882111)
+============================== warnings summary ===============================
+tests\test_d3_webhook_business_validation.py:29
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:29: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement
+tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change
+tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change
+tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\src\api\payment_validation.py:239: RuntimeWarning: coroutine 'AsyncSession.execute' was never awaited
+    session.execute(stmt, {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement
+FAILED tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change
+FAILED tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change
+FAILED tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn
+FAILED tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines
+FAILED tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+ERROR tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines
+============== 6 failed, 1 passed, 7 warnings, 1 error in 16.41s ==============

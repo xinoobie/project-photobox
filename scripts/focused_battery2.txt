@@ -1,0 +1,30 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F..FF...F.F.................F                                            [100%]
+================================== FAILURES ===================================
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:119: AssertionError: assert 'Provider amo...mount 25000.0' == 'AMOUNT_MISMATCH'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\aiosqlite\core.py:63: sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: payment_events.order_ref, payment_events.event_type
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:176: AssertionError: assert 'duplicate' == 'accepted'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\src\api\payment.py:410: NameError: name '_payload_field' is not defined
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_migration.py:124: sqlite3.ProgrammingError: Cannot operate on a closed database.
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:229: AssertionError: assert 2 == 1
+============================== warnings summary ===============================
+tests\test_d31_idempotency_scenarios.py:30
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:30: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000001FA7B3AE190>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_invalid_event_recorded_as_quarantine_no_state_change
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioBValidFirst::test_valid_then_duplicate_then_invalid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_compatibility_signature_order_txn_amount_currency_status
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_neither_inline_unique_nor_duplicate_block
+FAILED tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+6 failed, 23 passed, 2 warnings in 44.71s

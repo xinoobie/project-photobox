@@ -61,6 +61,11 @@ from api.payment import router as payment_router  # noqa: E402
 
 app.include_router(payment_router)
 
+from api.payment_reconciliation_trigger import (  # noqa: E402
+    router as reconciliation_trigger_router,
+)
+
+app.include_router(reconciliation_trigger_router)
 
 
 @asynccontextmanager

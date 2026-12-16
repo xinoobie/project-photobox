@@ -1,0 +1,48 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 29 items
+
+tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement PASSED [  3%]
+tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change PASSED [  6%]
+tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change PASSED [ 10%]
+tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn PASSED [ 13%]
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines PASSED [ 17%]
+tests/test_d3_webhook_business_validation.py::test_invalid_signature_rejected_unchanged PASSED [ 20%]
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect PASSED [ 24%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_invalid_event_recorded_as_quarantine_no_state_change PASSED [ 27%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_valid_later_not_rejected_as_duplicate PASSED [ 31%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_duplicate_of_valid_stays_single_effect PASSED [ 34%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioBValidFirst::test_valid_then_duplicate_then_invalid PASSED [ 37%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid PASSED [ 41%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_paid_not_downgraded_late_duplicate_stays_paid PASSED [ 44%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_no_double_entitlement_duplicate_accept PASSED [ 48%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_late_payment_success_closed_state_no_reopen PASSED [ 51%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_compatibility_signature_order_txn_amount_currency_status PASSED [ 55%]
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_idempotency_not_bypassed_by_quarantined_predecessor PASSED [ 58%]
+tests/test_d31_migration.py::TestMigrationFreshDatabase::test_neither_inline_unique_nor_duplicate_block PASSED [ 62%]
+tests/test_d31_migration.py::TestMigrationFreshDatabase::test_partial_unique_index_accepts_only PASSED [ 65%]
+tests/test_d31_migration.py::TestMigrationFreshDatabase::test_quarantine_row_does_not_block_valid PASSED [ 68%]
+tests/test_d31_migration.py::TestMigrationFreshDatabase::test_accepted_duplicate_prevented PASSED [ 72%]
+tests/test_d31_migration.py::TestMigrationFreshDatabase::test_no_table_wipe PASSED [ 75%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_migration_adds_columns PASSED [ 79%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_partial_index_on_existing_accepted_rows PASSED [ 82%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_existing_accepted_rows_preserved_protected PASSED [ 86%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_quarantine_accept_rows_not_blocked PASSED [ 89%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_audit_rows_preserved_after_migration PASSED [ 93%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_null_status_rows_ignored_by_index PASSED [ 96%]
+tests/test_d31_migration.py::TestMigrationExistingDatabase::test_repeat_migration_is_idempotent PASSED [100%]
+
+============================== warnings summary ===============================
+tests\test_d3_webhook_business_validation.py:29
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:29: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 29 passed, 1 warning in 24.35s ========================

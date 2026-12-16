@@ -1,0 +1,135 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 13 items / 9 deselected / 4 selected
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement FAILED [ 25%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states FAILED [ 50%]
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled FAILED [ 75%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change FAILED [100%]
+
+================================== FAILURES ===================================
+_________ TestCancelledTerminal.test_cancelled_grants_no_entitlement __________
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestCancelledTerminal object at 0x00000268747C8510>
+client = <starlette.testclient.TestClient object at 0x00000268744BAC10>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-514/test_cancelled_grants_no_entit0/test.db')
+
+    def test_cancelled_grants_no_entitlement(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        txn, _, ent, notes, _ = _dump(test_db)
+        assert txn == "cancelled" and ent == 0
+>       assert "late_payment_exception" not in notes
+E       TypeError: argument of type 'NoneType' is not iterable
+
+tests\test_payment_closed_terminal_lifecycle.py:126: TypeError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-514\test_cancelled_grants_no_entit0\test.db
+---------------------------- Captured stderr setup ----------------------------
+13:46:11 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+---------------------------- Captured stderr call -----------------------------
+13:46:11 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+_____ TestCancelledTerminal.test_verify_and_reconcile_guard_closed_states _____
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestCancelledTerminal object at 0x00000268747C8BD0>
+client = <starlette.testclient.TestClient object at 0x0000026874A0C550>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-514/test_verify_and_reconcile_guar0/test.db')
+
+    def test_verify_and_reconcile_guard_closed_states(self, client, test_db):
+        _seed_payment_data(test_db)
+        for evt in ("payment.cancelled", "payment.failed"):
+            _post(client, "SIM-ORDER-882111", evt, test_db)
+        with TestClient(app) as c:
+            c.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+            c.headers["Authorization"] = f"Bearer {ADMIN_TOKEN}"
+>           assert c.post("/api/payment/900/verify", json={"amount_received": 25000}).status_code == 409
+E           AssertionError: assert 401 == 409
+E            +  where 401 = <Response [401 Unauthorized]>.status_code
+E            +    where <Response [401 Unauthorized]> = post('/api/payment/900/verify', json={'amount_received': 25000})
+E            +      where post = <starlette.testclient.TestClient object at 0x00000268749D8050>.post
+
+tests\test_payment_closed_terminal_lifecycle.py:141: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-514\test_verify_and_reconcile_guar0\test.db
+---------------------------- Captured stderr call -----------------------------
+13:46:13 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+13:46:13 | WARNING  | xinoobie.api.payment | Late payment event payment.failed for transaction 900 (status=cancelled, order_ref=SIM-ORDER-882111) - no state change
+______ TestPaidNeverDowngraded.test_paid_is_not_downgraded_to_cancelled _______
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestPaidNeverDowngraded object at 0x00000268747C9C90>
+client = <starlette.testclient.TestClient object at 0x00000268749D9B10>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-514/test_paid_is_not_downgraded_to0/test.db')
+
+    def test_paid_is_not_downgraded_to_cancelled(self, client, test_db):
+        _seed_payment_data(test_db)
+        # first-committed success: PAID + entitlement
+        r1 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        assert r1.status_code == 200
+        txn, sess, ent, _, rows1 = _dump(test_db)
+        assert txn == "paid" and ent == 1 and len(rows1) == 1
+        # a later CANCELLED event must not close the payment
+        r2 = _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        assert r2.status_code == 200
+        txn2, sess2, ent2, notes, rows2 = _dump(test_db)
+        assert txn2 == "paid" and sess2 == "ready" and ent2 == 1
+>       assert rows2 == rows1  # cancelled was recorded as late, no new business effect
+E       assert [('payment.su...nt": 25000}')] == [('payment.su...nt": 25000}')]
+E         
+E         Left contains one more item: ('payment.cancelled', 1, '{"event": "payment.cancelled", "order_ref": "SIM-ORDER-882111", "amount": 25000}')
+E         
+E         Full diff:
+E           [
+E               (
+E                   'payment.success',...
+E         
+E         ...Full output truncated (11 lines hidden), use '-vv' to show
+
+tests\test_payment_closed_terminal_lifecycle.py:170: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-514\test_paid_is_not_downgraded_to0\test.db
+---------------------------- Captured stderr call -----------------------------
+13:46:14 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+13:46:14 | WARNING  | xinoobie.api.payment | Late payment event payment.cancelled for transaction 900 (status=paid, order_ref=SIM-ORDER-882111) - no state change
+_ TestLateAndDuplicateAuditTrail.test_late_cancelled_event_recorded_without_state_change _
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x00000268747CA550>
+client = <starlette.testclient.TestClient object at 0x0000026874A979D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-514/test_late_cancelled_event_reco0/test.db')
+
+    def test_late_cancelled_event_recorded_without_state_change(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        assert r2.status_code == 200
+        txn, _, ent, notes, rows = _dump(test_db)
+        assert txn == "cancelled" and ent == 0
+        assert len(rows) == 2
+        assert rows[1][0] == "payment.success" and rows[1][1] == 1
+>       assert "late_payment_exception" in notes
+E       TypeError: argument of type 'NoneType' is not iterable
+
+tests\test_payment_closed_terminal_lifecycle.py:184: TypeError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-514\test_late_cancelled_event_reco0\test.db
+---------------------------- Captured stderr call -----------------------------
+13:46:15 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+13:46:15 | WARNING  | xinoobie.api.payment | Late payment ignored: payment.success for closed transaction 900 (status=cancelled, order_ref=SIM-ORDER-882111)
+============================== warnings summary ===============================
+tests\test_payment_closed_terminal_lifecycle.py:23
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_payment_closed_terminal_lifecycle.py:23: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change
+================= 4 failed, 9 deselected, 1 warning in 5.83s ==================

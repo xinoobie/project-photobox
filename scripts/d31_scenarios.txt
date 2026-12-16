@@ -1,0 +1,367 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+EEEEEEEEEEF...FEEEEEEE                                                   [100%]
+=================================== ERRORS ====================================
+_ ERROR at setup of TestScenarioAInvalidFirst.test_invalid_event_recorded_as_quarantine_no_state_change _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 113
+      def test_invalid_event_recorded_as_quarantine_no_state_change(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:113
+_ ERROR at setup of TestScenarioAInvalidFirst.test_valid_later_not_rejected_as_duplicate _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 127
+      def test_valid_later_not_rejected_as_duplicate(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:127
+_ ERROR at setup of TestScenarioAInvalidFirst.test_duplicate_of_valid_stays_single_effect _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 138
+      def test_duplicate_of_valid_stays_single_effect(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:138
+_ ERROR at setup of TestScenarioBValidFirst.test_valid_then_duplicate_then_invalid _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 152
+      def test_valid_then_duplicate_then_invalid(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:152
+_ ERROR at setup of TestScenarioCMultipleInvalid.test_invalid_then_invalid_then_valid _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 171
+      def test_invalid_then_invalid_then_valid(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:171
+_ ERROR at setup of TestScenarioDRegression.test_paid_not_downgraded_late_duplicate_stays_paid _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 188
+      def test_paid_not_downgraded_late_duplicate_stays_paid(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:188
+_ ERROR at setup of TestScenarioDRegression.test_no_double_entitlement_duplicate_accept _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 200
+      def test_no_double_entitlement_duplicate_accept(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:200
+_ ERROR at setup of TestScenarioDRegression.test_late_payment_success_closed_state_no_reopen _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 208
+      def test_late_payment_success_closed_state_no_reopen(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:208
+_ ERROR at setup of TestScenarioDRegression.test_compatibility_signature_order_txn_amount_currency_status _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 220
+      def test_compatibility_signature_order_txn_amount_currency_status(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:220
+_ ERROR at setup of TestScenarioDRegression.test_idempotency_not_bypassed_by_quarantined_predecessor _
+file D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py, line 250
+      def test_idempotency_not_bypassed_by_quarantined_predecessor(self, client, test_db):
+E       fixture 'client' not found
+>       available fixtures: _class_scoped_runner, _function_scoped_runner, _module_scoped_runner, _package_scoped_runner, _session_scoped_runner, anyio_backend, anyio_backend_name, anyio_backend_options, capfd, capfdbinary, caplog, capsys, capsysbinary, cov, doctest_namespace, event_loop_policy, free_tcp_port, free_tcp_port_factory, free_udp_port, free_udp_port_factory, monkeypatch, no_cover, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, test_db, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory, unused_tcp_port, unused_tcp_port_factory, unused_udp_port, unused_udp_port_factory
+>       use 'pytest --fixtures [testpath]' for help on them.
+
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:250
+_ ERROR at setup of TestMigrationExistingDatabase.test_migration_adds_columns _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_migration_adds_columns0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_partial_index_on_existing_accepted_rows _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_partial_index_on_existing0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_existing_accepted_rows_preserved_protected _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_existing_accepted_rows_pr0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_quarantine_accept_rows_not_blocked _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_quarantine_accept_rows_no0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_audit_rows_preserved_after_migration _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_audit_rows_preserved_afte0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_null_status_rows_ignored_by_index _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_null_status_rows_ignored_0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+_ ERROR at setup of TestMigrationExistingDatabase.test_repeat_migration_is_idempotent _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_repeat_migration_is_idemp0')
+
+    @pytest.fixture()
+    def existing_db(tmp_path):
+        """Legacy database: payment_events created by the previous phase with an
+        inline UNIQUE(order_ref, event_type) plus audit rows (quarantined, NULL,
+        rejected), and no D3.1 columns yet."""
+        db_path = tmp_path / "legacy.db"
+        con = sqlite3.connect(db_path)
+        cur = con.cursor()
+        cur.execute(
+            "CREATE TABLE payment_events ("
+            " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            " order_ref TEXT NOT NULL,"
+            " event_type TEXT NOT NULL,"
+            " payload TEXT NOT NULL DEFAULT '{}',"
+            " signature_valid INTEGER NOT NULL DEFAULT 0,"
+            " received_at TEXT NOT NULL,"
+            " UNIQUE(order_ref, event_type))")
+        # legacy accepted event (existing row the partial index must protect)
+>       cur.execute(
+            "INSERT INTO payment_events "
+            "(order_ref, event_type, payload, signature_valid, received_at, "
+            "validation_status) "
+            "VALUES ('SIM-X-LEGACY', 'payment.success', '{}', 1, "
+            "'2026-11-17T00:00:00Z', 'accepted')")
+E       sqlite3.OperationalError: table payment_events has no column named validation_status
+
+tests\test_d31_migration.py:63: OperationalError
+================================== FAILURES ===================================
+__ TestMigrationFreshDatabase.test_neither_inline_unique_nor_duplicate_block __
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x000001CC82606750>
+fresh_db = (<database.database.Database object at 0x000001CC82631F90>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_neither_inline_unique_nor0/fresh.db'))
+
+    def test_neither_inline_unique_nor_duplicate_block(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        cols = {r[1] for r in con.execute("PRAGMA table_info(payment_events)")}
+        con.close()
+>       assert "order_ref" in cols and "validation_status" not in cols  # v1 shape: no inline unique
+E       AssertionError: assert ('order_ref' in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...} and 'validation_status' not in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...})
+
+tests\test_d31_migration.py:113: AssertionError
+________________ TestMigrationFreshDatabase.test_no_table_wipe ________________
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x000001CC82620250>
+fresh_db = (<database.database.Database object at 0x000001CC826BBF50>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-571/test_no_table_wipe0/fresh.db'))
+
+    def test_no_table_wipe(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        tables = {r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")}
+        con.close()
+>       assert tables >= {"roles", "users", "packages", "sessions",
+                          "transactions", "payments", "entitlements",
+                          "payment_events", "log_events"}
+E       AssertionError: assert {'activity_lo...'frames', ...} >= {'entitlement... 'roles', ...}
+E         
+E         Extra items in the right set:
+E         'log_events'
+E         'payments'
+
+tests\test_d31_migration.py:189: AssertionError
+============================== warnings summary ===============================
+tests\test_d31_idempotency_scenarios.py:30
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:30: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_neither_inline_unique_nor_duplicate_block
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_no_table_wipe
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_invalid_event_recorded_as_quarantine_no_state_change
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_valid_later_not_rejected_as_duplicate
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_duplicate_of_valid_stays_single_effect
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioBValidFirst::test_valid_then_duplicate_then_invalid
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_paid_not_downgraded_late_duplicate_stays_paid
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_no_double_entitlement_duplicate_accept
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_late_payment_success_closed_state_no_reopen
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_compatibility_signature_order_txn_amount_currency_status
+ERROR tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_idempotency_not_bypassed_by_quarantined_predecessor
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_migration_adds_columns
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_partial_index_on_existing_accepted_rows
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_existing_accepted_rows_preserved_protected
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_quarantine_accept_rows_not_blocked
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_audit_rows_preserved_after_migration
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_null_status_rows_ignored_by_index
+ERROR tests/test_d31_migration.py::TestMigrationExistingDatabase::test_repeat_migration_is_idempotent
+2 failed, 3 passed, 1 warning, 17 errors in 2.16s

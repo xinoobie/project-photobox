@@ -1,0 +1,593 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FEFE                                                                     [100%]
+=================================== ERRORS ====================================
+_ ERROR at teardown of test_late_payment_success_after_expired_does_not_reopen _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_payment_success_afte0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_payment_success_afte0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-554\\test_late_payment_success_afte0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-554\test_late_payment_success_afte0\test.db
+---------------------------- Captured stderr setup ----------------------------
+17:22:03 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+---------------------------- Captured stderr call -----------------------------
+17:22:04 | INFO     | xinoobie.api.payment | Payment 900 marked EXPIRED (event=payment.expired, order_ref=SIM-ORDER-882111, txn=900)
+_ ERROR at teardown of TestLateAndDuplicateAuditTrail.test_late_cancelled_event_recorded_without_state_change _
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_cancelled_event_reco0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_cancelled_event_reco0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-554\\test_late_cancelled_event_reco0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-554\test_late_cancelled_event_reco0\test.db
+---------------------------- Captured stderr call -----------------------------
+17:22:08 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+================================== FAILURES ===================================
+___________ test_late_payment_success_after_expired_does_not_reopen ___________
+
+client = <starlette.testclient.TestClient object at 0x000002A269DD7A90>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_payment_success_afte0/test.db')
+
+    def test_late_payment_success_after_expired_does_not_reopen(client, test_db):
+        """Late-payment policy (gate design correction): the provider reports
+        success after the internal payment expired - the event is recorded,
+        the payment stays closed, entitlement is never granted."""
+        _seed_payment_data(test_db)
+        _webhook(client, "SIM-ORDER-882111", "payment.expired")
+    
+>       r = client.post("/api/payment/webhook",
+                        json={"raw_body":
+                              '{"event":"payment.success","order_ref":"SIM-ORDER-882111","amount":25000}',
+                              "signature": None})
+
+tests\test_payment_expired_lifecycle.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+src\api\payment.py:429: in payment_webhook
+    outcome = await validate_webhook_event(txn, event, payload_dict, session)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+txn = <database.models.Transaction object at 0x000002A26B06A090>
+event = PaymentEvent(order_ref='SIM-ORDER-882111', event_type='payment.success', payload={'event': 'payment.success', 'order_r...0}, signature_valid=True, received_at=datetime.datetime(2026, 11, 22, 10, 22, 4, 663620, tzinfo=datetime.timezone.utc))
+payload = {'amount': 25000, 'event': 'payment.success', 'order_ref': 'SIM-ORDER-882111'}
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x000002A269F99210>
+
+    async def validate_webhook_event(
+        txn: Optional[Any], event: Any, payload: dict,
+        session: Optional[AsyncSession] = None,
+    ) -> ValidationOutcome:
+        """Validate one parsed provider event against the current database state.
+    
+        `txn` is the transaction the event refers to (None if no transaction exists
+        for the order reference); `payload` is the raw parsed provider payload.
+        Returns a ValidationOutcome; no database state is changed by this call.
+        """
+        payload = payload or {}
+        order_ref = str(_payload_field(payload, "order_ref", "order_id", "") or "")
+        event_type = str(getattr(event, "event_type", "") or "")
+        provider_id = str(_payload_field(payload, "provider", "provider_name", "") or "").lower()
+    
+        # --- provider identity ---------------------------------------------------
+        known_providers = {p.name.split(" (")[0].lower() for p in list_providers()}
+        if provider_id and provider_id not in known_providers:
+            return ValidationOutcome(
+                status="rejected",
+                detail="unknown_provider",
+                notes=f"payload names provider '{provider_id}' which is not registered "
+                      f"(known: {sorted(known_providers)})",
+            )
+    
+        # --- order reference ------------------------------------------------------
+        if txn is None:
+            return ValidationOutcome(
+                status="rejected",
+                detail="unknown_order_reference",
+                notes=f"No internal transaction exists for provider order reference "
+                      f"'{order_ref or '<missing>'}'",
+            )
+        if str(getattr(txn, "method_reference", "") or "") != order_ref:
+            return ValidationOutcome(
+                status="rejected",
+                detail="order_reference_mismatch",
+                notes=f"Provider order reference '{order_ref}' does not match the "
+                      f"internal method_reference '{txn.method_reference}'",
+            )
+    
+        # --- provider transaction id ------------------------------------------
+        # Stored authoritative provider transaction id lives on the internal
+        # transaction row; the webhook payload's txn_id must match it exactly.
+        payload_txn_id = _payload_field(payload, "txn_id", "transaction_id", "id")
+        stored_txn_id = None
+        if session is not None and payload_txn_id:
+            res = await session.execute(
+                text("SELECT provider_transaction_id FROM transactions "
+                     "WHERE id = :id"),
+                {"id": getattr(txn, "id", None)})
+            row = res.first()
+            stored_txn_id = row[0] if row is not None else None
+        if payload_txn_id and stored_txn_id is not None \
+                and str(stored_txn_id) != str(payload_txn_id):
+            return ValidationOutcome(
+                status="quarantined",
+                detail="provider_transaction_id_mismatch",
+                notes=f"Provider transaction id '{payload_txn_id}' does not match "
+                      f"the stored provider_transaction_id '{stored_txn_id}'",
+            )
+    
+        # --- amount ---------------------------------------------------------------
+        payload_amount = _payload_field(payload, "amount", "value", "paid_amount")
+        expected_amount = getattr(txn, "amount", None)
+        if payload_amount is not None and expected_amount is not None \
+                and not _amount_equal(expected_amount, payload_amount):
+            return ValidationOutcome(
+                status="quarantined",
+                detail="amount_mismatch",
+                notes=f"Provider amount {payload_amount} does not match the expected "
+                      f"transaction amount {expected_amount}",
+            )
+    
+        # --- currency -------------------------------------------------------------
+        payload_currency = str(_payload_field(payload, "currency", "ccy", "currency_code") or "").upper()
+        expected_currency = EXPECTED_CURRENCY
+        if payload_currency and payload_currency != expected_currency:
+            return ValidationOutcome(
+                status="quarantined",
+                detail="currency_mismatch",
+                notes=f"Provider currency '{payload_currency}' does not match the "
+                      f"expected currency '{expected_currency}'",
+            )
+    
+        # --- status compatibility (late-payment / closed-state policy) -------------
+        # Late provider events for an already-closed transaction are NOT business
+        # mismatches: they are recorded and handled by the closed-payment policy
+        # (late exception note, no state change, no entitlement).  Business
+        # validation (amount/currency/txn id/identity) above already guards the
+        # identity of the event.
+        txn_status = str(getattr(txn, "status", "") or "").lower()
+        if event_type == "payment.success" and txn_status in ("expired", "cancelled", "failed"):
+>           logger.info(
+                "Late payment.success for closed transaction %s (status=%s) - "
+                "closed-payment policy applies", txn.id, txn_status)
+E           NameError: name 'logger' is not defined
+
+src\api\payment_validation.py:184: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-554\test_late_payment_success_afte0\test.db
+---------------------------- Captured stderr setup ----------------------------
+17:22:03 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+---------------------------- Captured stderr call -----------------------------
+17:22:04 | INFO     | xinoobie.api.payment | Payment 900 marked EXPIRED (event=payment.expired, order_ref=SIM-ORDER-882111, txn=900)
+_ TestLateAndDuplicateAuditTrail.test_late_cancelled_event_recorded_without_state_change _
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002A269DD5190>
+client = <starlette.testclient.TestClient object at 0x000002A26BAD7550>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-554/test_late_cancelled_event_reco0/test.db')
+
+    def test_late_cancelled_event_recorded_without_state_change(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+>       r2 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+
+tests\test_payment_closed_terminal_lifecycle.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_payment_closed_terminal_lifecycle.py:72: in _post
+    return client.post("/api/payment/webhook",
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+src\api\payment.py:429: in payment_webhook
+    outcome = await validate_webhook_event(txn, event, payload_dict, session)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+txn = <database.models.Transaction object at 0x000002A26BAC2510>
+event = PaymentEvent(order_ref='SIM-ORDER-882111', event_type='payment.success', payload={'event': 'payment.success', 'order_r...0}, signature_valid=True, received_at=datetime.datetime(2026, 11, 22, 10, 22, 8, 313735, tzinfo=datetime.timezone.utc))
+payload = {'amount': 25000, 'event': 'payment.success', 'order_ref': 'SIM-ORDER-882111'}
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x000002A269B3A190>
+
+    async def validate_webhook_event(
+        txn: Optional[Any], event: Any, payload: dict,
+        session: Optional[AsyncSession] = None,
+    ) -> ValidationOutcome:
+        """Validate one parsed provider event against the current database state.
+    
+        `txn` is the transaction the event refers to (None if no transaction exists
+        for the order reference); `payload` is the raw parsed provider payload.
+        Returns a ValidationOutcome; no database state is changed by this call.
+        """
+        payload = payload or {}
+        order_ref = str(_payload_field(payload, "order_ref", "order_id", "") or "")
+        event_type = str(getattr(event, "event_type", "") or "")
+        provider_id = str(_payload_field(payload, "provider", "provider_name", "") or "").lower()
+    
+        # --- provider identity ---------------------------------------------------
+        known_providers = {p.name.split(" (")[0].lower() for p in list_providers()}
+        if provider_id and provider_id not in known_providers:
+            return ValidationOutcome(
+                status="rejected",
+                detail="unknown_provider",
+                notes=f"payload names provider '{provider_id}' which is not registered "
+                      f"(known: {sorted(known_providers)})",
+            )
+    
+        # --- order reference ------------------------------------------------------
+        if txn is None:
+            return ValidationOutcome(
+                status="rejected",
+                detail="unknown_order_reference",
+                notes=f"No internal transaction exists for provider order reference "
+                      f"'{order_ref or '<missing>'}'",
+            )
+        if str(getattr(txn, "method_reference", "") or "") != order_ref:
+            return ValidationOutcome(
+                status="rejected",
+                detail="order_reference_mismatch",
+                notes=f"Provider order reference '{order_ref}' does not match the "
+                      f"internal method_reference '{txn.method_reference}'",
+            )
+    
+        # --- provider transaction id ------------------------------------------
+        # Stored authoritative provider transaction id lives on the internal
+        # transaction row; the webhook payload's txn_id must match it exactly.
+        payload_txn_id = _payload_field(payload, "txn_id", "transaction_id", "id")
+        stored_txn_id = None
+        if session is not None and payload_txn_id:
+            res = await session.execute(
+                text("SELECT provider_transaction_id FROM transactions "
+                     "WHERE id = :id"),
+                {"id": getattr(txn, "id", None)})
+            row = res.first()
+            stored_txn_id = row[0] if row is not None else None
+        if payload_txn_id and stored_txn_id is not None \
+                and str(stored_txn_id) != str(payload_txn_id):
+            return ValidationOutcome(
+                status="quarantined",
+                detail="provider_transaction_id_mismatch",
+                notes=f"Provider transaction id '{payload_txn_id}' does not match "
+                      f"the stored provider_transaction_id '{stored_txn_id}'",
+            )
+    
+        # --- amount ---------------------------------------------------------------
+        payload_amount = _payload_field(payload, "amount", "value", "paid_amount")
+        expected_amount = getattr(txn, "amount", None)
+        if payload_amount is not None and expected_amount is not None \
+                and not _amount_equal(expected_amount, payload_amount):
+            return ValidationOutcome(
+                status="quarantined",
+                detail="amount_mismatch",
+                notes=f"Provider amount {payload_amount} does not match the expected "
+                      f"transaction amount {expected_amount}",
+            )
+    
+        # --- currency -------------------------------------------------------------
+        payload_currency = str(_payload_field(payload, "currency", "ccy", "currency_code") or "").upper()
+        expected_currency = EXPECTED_CURRENCY
+        if payload_currency and payload_currency != expected_currency:
+            return ValidationOutcome(
+                status="quarantined",
+                detail="currency_mismatch",
+                notes=f"Provider currency '{payload_currency}' does not match the "
+                      f"expected currency '{expected_currency}'",
+            )
+    
+        # --- status compatibility (late-payment / closed-state policy) -------------
+        # Late provider events for an already-closed transaction are NOT business
+        # mismatches: they are recorded and handled by the closed-payment policy
+        # (late exception note, no state change, no entitlement).  Business
+        # validation (amount/currency/txn id/identity) above already guards the
+        # identity of the event.
+        txn_status = str(getattr(txn, "status", "") or "").lower()
+        if event_type == "payment.success" and txn_status in ("expired", "cancelled", "failed"):
+>           logger.info(
+                "Late payment.success for closed transaction %s (status=%s) - "
+                "closed-payment policy applies", txn.id, txn_status)
+E           NameError: name 'logger' is not defined
+
+src\api\payment_validation.py:184: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-554\test_late_cancelled_event_reco0\test.db
+---------------------------- Captured stderr call -----------------------------
+17:22:08 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+============================== warnings summary ===============================
+tests\test_payment_expired_lifecycle.py:25
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_payment_expired_lifecycle.py:25: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_payment_expired_lifecycle.py::test_late_payment_success_after_expired_does_not_reopen
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change
+ERROR tests/test_payment_expired_lifecycle.py::test_late_payment_success_after_expired_does_not_reopen
+ERROR tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change
+2 failed, 1 warning, 2 errors in 9.07s

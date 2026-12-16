@@ -302,10 +302,16 @@ class Transaction(Base):
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     payment_method: Mapped[str] = mapped_column(String(32), nullable=False)
     method_reference: Mapped[Optional[str]] = mapped_column(String(128))
+    # D3.2 RP-1: canonical adapter identity (simulation|midtrans|xendit).
+    # Nullable for legacy transactions; immutable once set.
+    provider_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     status: Mapped[str] = mapped_column(
         String(32), nullable=False
     )  # pending, completed, failed, refunded
     refunded_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    paid_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True
+    )  # set when the payment is verified / webhook success
     voucher_code: Mapped[Optional[str]] = mapped_column(String(64))
     notes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

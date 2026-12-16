@@ -1,0 +1,506 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....................................................F.FFFF.FF.F...F.... [ 31%]
+..F..................................................................... [ 63%]
+...................................F.................................... [ 95%]
+...........                                                              [100%]
+================================== FAILURES ===================================
+_ TestScenarioAInvalidFirst.test_invalid_event_recorded_as_quarantine_no_state_change _
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioAInvalidFirst object at 0x00000238FF25E550>
+client = <starlette.testclient.TestClient object at 0x00000238FFB3BD50>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_invalid_event_recorded_as0/test.db')
+
+    def test_invalid_event_recorded_as_quarantine_no_state_change(self, client, test_db):
+        r = _post(client, {**VALID_PAYLOAD, "amount": 10000})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["result"] == "rejected"
+        assert body["events"][0]["validation_status"] == "quarantined"
+>       assert body["events"][0]["validation_notes"] == "AMOUNT_MISMATCH"
+E       AssertionError: assert 'Provider amo...mount 25000.0' == 'AMOUNT_MISMATCH'
+E         
+E         - AMOUNT_MISMATCH
+E         + Provider amount 10000 does not match the expected transaction amount 25000.0
+
+tests\test_d31_idempotency_scenarios.py:119: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_invalid_event_recorded_as0\test.db
+____ TestScenarioAInvalidFirst.test_duplicate_of_valid_stays_single_effect ____
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioAInvalidFirst object at 0x00000238FF25F250>
+client = <starlette.testclient.TestClient object at 0x00000238FFBF9E90>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_duplicate_of_valid_stays_0/test.db')
+
+    def test_duplicate_of_valid_stays_single_effect(self, client, test_db):
+        _post(client, VALID_PAYLOAD)             # accepted
+        r2 = _post(client, VALID_PAYLOAD)        # duplicate (accepted row present)
+        assert r2.status_code == 200
+        assert r2.json()["result"] == "duplicate"
+        _, ent, rows = _dump_txn(test_db)
+        assert ent == 1
+>       assert len(rows) == 2  # accepted + duplicate replay trail only
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([('payment.success', 'accepted')])
+
+tests\test_d31_idempotency_scenarios.py:145: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_duplicate_of_valid_stays_0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:25 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+_______ TestScenarioBValidFirst.test_valid_then_duplicate_then_invalid ________
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioBValidFirst object at 0x00000238FF25FA10>
+client = <starlette.testclient.TestClient object at 0x00000239021D2590>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_valid_then_duplicate_then0/test.db')
+
+    def test_valid_then_duplicate_then_invalid(self, client, test_db):
+        _post(client, VALID_PAYLOAD)                      # accepted -> paid
+        r2 = _post(client, VALID_PAYLOAD)                 # duplicate
+        assert r2.status_code == 200
+        assert r2.json()["result"] == "duplicate"
+        r3 = _post(client, {**VALID_PAYLOAD, "amount": 9999})
+        assert r3.status_code == 200
+>       assert r3.json()["result"] == "rejected"
+E       AssertionError: assert 'duplicate' == 'rejected'
+E         
+E         - rejected
+E         + duplicate
+
+tests\test_d31_idempotency_scenarios.py:159: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_valid_then_duplicate_then0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:26 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+______ TestScenarioCMultipleInvalid.test_invalid_then_invalid_then_valid ______
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioCMultipleInvalid object at 0x00000238FF27C3D0>
+client = <starlette.testclient.TestClient object at 0x0000023902174250>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_invalid_then_invalid_then0/test.db')
+
+    def test_invalid_then_invalid_then_valid(self, client, test_db):
+        _post(client, {**VALID_PAYLOAD, "amount": 10000})      # quarantine
+        _post(client, {**VALID_PAYLOAD, "txn_id": "SIM-TXN-999999"})  # quarantine
+        r = _post(client, VALID_PAYLOAD)
+        assert r.status_code == 200
+>       assert r.json()["result"] == "accepted"
+E       AssertionError: assert 'duplicate' == 'accepted'
+E         
+E         - accepted
+E         + duplicate
+
+tests\test_d31_idempotency_scenarios.py:176: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_invalid_then_invalid_then0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:27 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+_ TestScenarioDRegression.test_paid_not_downgraded_late_duplicate_stays_paid __
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioDRegression object at 0x00000238FF27CCD0>
+client = <starlette.testclient.TestClient object at 0x0000023902A4C150>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_paid_not_downgraded_late_0/test.db')
+
+    def test_paid_not_downgraded_late_duplicate_stays_paid(self, client, test_db):
+        """D.1: an idempotent-redelivery of the accepted event must not
+        downgrade PAID to anything."""
+        _post(client, VALID_PAYLOAD)                    # accepted -> paid
+        r = _post(client, VALID_PAYLOAD)                # duplicate (accepted row)
+        assert r.status_code == 200
+        assert r.json()["result"] == "duplicate"
+        txn, ent, rows = _dump_txn(test_db)
+        assert txn == "paid"
+        assert ent == 1
+>       assert len(rows) == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = len([('payment.success', 'accepted')])
+
+tests\test_d31_idempotency_scenarios.py:213: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_paid_not_downgraded_late_0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:28 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+__ TestScenarioDRegression.test_late_payment_success_closed_state_no_reopen ___
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioDRegression object at 0x00000238FF27D9D0>
+client = <starlette.testclient.TestClient object at 0x0000023902A18CD0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_late_payment_success_clos0/test.db')
+
+    def test_late_payment_success_closed_state_no_reopen(self, client, test_db):
+        """D.3: PAID terminal transaction; a late success event reports no
+        reopen, status stays PAID, one entitlement only."""
+        _post(client, VALID_PAYLOAD)
+        r = _post(client, VALID_PAYLOAD)                # duplicate replay
+        assert r.status_code == 200
+        assert r.json()["result"] == "duplicate"
+        txn, ent, rows = _dump_txn(test_db)
+        assert txn == "paid"
+        assert ent == 1
+>       assert [x[1] for x in rows] == ["accepted", "accepted"]
+E       AssertionError: assert ['accepted'] == ['accepted', 'accepted']
+E         
+E         Right contains one more item: 'accepted'
+E         Use -v to get more diff
+
+tests\test_d31_idempotency_scenarios.py:233: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_late_payment_success_clos0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:30 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+_ TestScenarioDRegression.test_compatibility_signature_order_txn_amount_currency_status _
+
+self = <tests.test_d31_idempotency_scenarios.TestScenarioDRegression object at 0x00000238FF249F50>
+client = <starlette.testclient.TestClient object at 0x00000239021364D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_compatibility_signature_o0/test.db')
+
+    def test_compatibility_signature_order_txn_amount_currency_status(self, client, test_db):
+        """D.4: every compatibility axis is enforced at business validation."""
+        cases = [
+            ("INVALID_SIGNATURE", {**VALID_PAYLOAD, "signature": "sim-bad"}, 401),
+            ("NO_INTERNAL_ORDER_REF", {"event": "payment.success",
+                                       "order_ref": "SIM-ORDER-NOPE", "amount": 25000,
+                                       "currency": "IDR", "status": "CHARGED",
+                                       "txn_id": "SIM-TXN-999999"}, "rejected"),
+            ("UNKNOWN_PROVIDER_TXN", {**VALID_PAYLOAD, "txn_id": "SIM-TXN-999999"}, "rejected"),
+            ("AMOUNT_MISMATCH", {**VALID_PAYLOAD, "amount": 10000}, "rejected"),
+            ("CURRENCY_MISMATCH", {**VALID_PAYLOAD, "currency": "USD"}, "rejected"),
+        ]
+        for label, payload, expect in cases:
+            r = _post(client, payload)
+            if expect == 401:
+>               assert r.status_code == 401, label
+E               AssertionError: INVALID_SIGNATURE
+E               assert 200 == 401
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests\test_d31_idempotency_scenarios.py:250: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-578\test_compatibility_signature_o0\test.db
+---------------------------- Captured stderr call -----------------------------
+05:28:31 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+__ TestMigrationFreshDatabase.test_neither_inline_unique_nor_duplicate_block __
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x00000238FF27FA10>
+fresh_db = (<database.database.Database object at 0x0000023902AEA950>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_neither_inline_unique_nor0/fresh.db'))
+
+    def test_neither_inline_unique_nor_duplicate_block(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        cols = {r[1] for r in con.execute("PRAGMA table_info(payment_events)")}
+>       assert "order_ref" in cols and "validation_status" not in cols
+E       AssertionError: assert ('order_ref' in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...} and 'validation_status' not in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...})
+
+tests\test_d31_migration.py:116: AssertionError
+________________ TestMigrationFreshDatabase.test_no_table_wipe ________________
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x00000238FF28D150>
+fresh_db = (<database.database.Database object at 0x0000023902B05F90>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_no_table_wipe0/fresh.db'))
+
+    def test_no_table_wipe(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        tables = {r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")}
+        con.close()
+>       assert tables >= {"roles", "users", "packages", "sessions",
+                          "transactions", "payments", "entitlements",
+                          "payment_events", "log_events"}
+E       AssertionError: assert {'activity_lo...'frames', ...} >= {'entitlement... 'roles', ...}
+E         
+E         Extra items in the right set:
+E         'payments'
+E         'log_events'
+
+tests\test_d31_migration.py:198: AssertionError
+______ TestMigrationExistingDatabase.test_repeat_migration_is_idempotent ______
+
+self = <tests.test_d31_migration.TestMigrationExistingDatabase object at 0x00000238FF294190>
+existing_db = (<database.database.Database object at 0x0000023902B6D510>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-578/test_repeat_migration_is_idemp0/legacy.db'))
+
+    def test_repeat_migration_is_idempotent(self, existing_db):
+        database, db_path = existing_db
+        loop = __import__("asyncio").get_event_loop()
+        loop.run_until_complete(database.init_db(create_tables=True))
+        loop.run_until_complete(database.init_db(create_tables=True))
+        con = sqlite3.connect(db_path)
+        n = con.execute("SELECT COUNT(*) FROM payment_events").fetchone()[0]
+        con.close()
+>       assert n == 4
+E       assert 5 == 4
+
+tests\test_d31_migration.py:282: AssertionError
+__________________ TestRetry.test_failure_exhausts_attempts ___________________
+
+self = <tests.test_printing_hardening.TestRetry object at 0x00000238FF345BD0>
+history = <printing_engine.history.PrintHistoryStore object at 0x000002390907B5D0>
+
+    def test_failure_exhausts_attempts(self, history):
+        m = PrintManager(backend=FailingBackend(), history=history)
+        job = m.add_job("S-1", "/x.png", max_attempts=2)
+        _wait_terminal(job)
+        assert job.status == PrintStatus.FAILED
+>       assert job.attempts == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = PrintJob(job_id='286dc011-d33c-40cf-937f-dc5ec0723601', session_id='S-1', photo_path='/x.png', quantity=1, paper_size=...e.utc), started_at=None, completed_at=datetime.datetime(2026, 11, 22, 22, 29, 45, 59058, tzinfo=datetime.timezone.utc)).attempts
+
+tests\test_printing_hardening.py:122: AssertionError
+---------------------------- Captured stderr call -----------------------------
+05:29:45 | INFO     | xinoobie.printing_engine | Enqueued print job 286dc011-d33c-40cf-937f-dc5ec0723601 (/x.png)
+05:29:45 | INFO     | xinoobie.printing_engine | Dequeued print job 286dc011-d33c-40cf-937f-dc5ec0723601
+05:29:45 | INFO     | xinoobie.printing_engine | Print worker started (running=True)
+05:29:45 | WARNING  | xinoobie.printing_engine | Print job 286dc011-d33c-40cf-937f-dc5ec0723601 failed (attempt 1/2): printer offline — retry in 0.30s
+05:29:45 | INFO     | xinoobie.printing_engine | Print job added id=286dc011-d33c-40cf-937f-dc5ec0723601 session=S-1 photo=/x.png
+============================== warnings summary ===============================
+tests\test_api.py:15
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_api.py:15: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_api.py::TestHealthAndReads::test_list_sessions
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FF9CD310>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_list_packages
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FF9BEE50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_list_transactions
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FF9C4D50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_hardware
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FF9D74D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_hardware
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA8C090>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_storage
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA8E050>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestHealthAndReads::test_analytics
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FF9C0D10>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestPackageCrud::test_create_update_delete
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA8EF50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestPackageCrud::test_create_update_delete
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFAF2990>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestPackageCrud::test_update_missing_404
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA3F650>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestVouchers::test_create_and_duplicate_409
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFB2D610>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestVouchers::test_create_and_duplicate_409
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFB09210>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestVouchers::test_create_and_duplicate_409
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFAB5810>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestVouchers::test_seeded_welcome_vouchers
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFACFF90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestTransactionFlow::test_verify_then_refund
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFB51790>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestTransactionFlow::test_verify_then_refund
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA94F50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestTransactionFlow::test_verify_then_refund
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFA12BD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_api.py::TestTransactionFlow::test_verify_missing_404
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000238FFB3A790>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_no_double_entitlement_duplicate_accept
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000239021D2A50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902AAE390>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_create_qris_order
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902C87D90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_status_pending_then_paid
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902BBEB90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_status_pending_then_paid
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902C920D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_status_pending_then_paid
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902CB0A50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_nominal_mismatch_rejected
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902174E10>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_webhook_accepted_then_duplicate
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902B4DA10>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_refund
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902C90AD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_refund
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902BBFA50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_start_rejected_for_completed_session
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902C87450>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_valid_payment_grants_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D49250>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_valid_payment_grants_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902CAD350>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_pending_payment_does_not_grant_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D27010>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_two_verifications_create_session_once
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902CB7A50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_two_verifications_create_session_once
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902DB0A90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_two_verifications_create_session_once
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D879D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_changed_package_does_not_change_entitlement_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D25AD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_changed_package_does_not_change_entitlement_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902C6B410>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_changed_package_does_not_change_entitlement_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D97110>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_recovery_recovers_paid_without_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902CBBE90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_session_cannot_be_used_before_payment_validated
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D60250>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_session_cannot_be_used_before_payment_validated
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902DDE450>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_entitlement_freezes_quota_and_snapshot
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\src\api\payment.py:695: SADeprecationWarning: The Row._tuple() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)
+    gallery_entitled, gallery_expires_at, revoked, created_at) = row._tuple()
+
+tests/test_payment_api.py::test_entitlement_freezes_quota_and_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902E2E050>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_entitlement_freezes_quota_and_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902E56B90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_api.py::test_entitlement_freezes_quota_and_snapshot
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902DA5D10>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_webhook_is_idempotent
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D6E490>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902EAB8D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D30E50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902E87010>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902EC6C10>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902D86450>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023902ED2490>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_expired_event_recorded_idempotently
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002390904B610>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_expired_payment_cannot_be_verified_or_reactivated
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000239090BC390>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_expired_payment_cannot_be_verified_or_reactivated
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023909104210>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_expired_payment_recoverable_only_by_reconcile
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000239090E92D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_expired_payment_recoverable_only_by_reconcile
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000023909124CD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_expired_lifecycle.py::test_late_payment_success_after_expired_does_not_reopen
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000239090596D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_invalid_event_recorded_as_quarantine_no_state_change
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_duplicate_of_valid_stays_single_effect
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioBValidFirst::test_valid_then_duplicate_then_invalid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_paid_not_downgraded_late_duplicate_stays_paid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_late_payment_success_closed_state_no_reopen
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_compatibility_signature_order_txn_amount_currency_status
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_neither_inline_unique_nor_duplicate_block
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_no_table_wipe
+FAILED tests/test_d31_migration.py::TestMigrationExistingDatabase::test_repeat_migration_is_idempotent
+FAILED tests/test_printing_hardening.py::TestRetry::test_failure_exhausts_attempts
+11 failed, 216 passed, 59 warnings in 164.35s (0:02:44)
+EXIT=1

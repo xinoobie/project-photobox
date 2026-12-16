@@ -1,0 +1,1275 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 7 items
+
+tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement FAILED [ 14%]
+tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement ERROR [ 14%]
+tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change FAILED [ 28%]
+tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change ERROR [ 28%]
+tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change FAILED [ 42%]
+tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change ERROR [ 42%]
+tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn FAILED [ 57%]
+tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn ERROR [ 57%]
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines FAILED [ 71%]
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines ERROR [ 71%]
+tests/test_d3_webhook_business_validation.py::test_invalid_signature_rejected_unchanged PASSED [ 85%]
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect FAILED [100%]
+tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect ERROR [100%]
+
+=================================== ERRORS ====================================
+___ ERROR at teardown of test_valid_webhook_accepts_and_grants_entitlement ____
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_valid_webhook_accepts_and0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_valid_webhook_accepts_and0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_valid_webhook_accepts_and0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_valid_webhook_accepts_and0\test.db
+---------------------------- Captured stderr setup ----------------------------
+15:18:55 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+____ ERROR at teardown of test_amount_mismatch_quarantines_no_state_change ____
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_amount_mismatch_quarantin0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_amount_mismatch_quarantin0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_amount_mismatch_quarantin0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_amount_mismatch_quarantin0\test.db
+______ ERROR at teardown of test_currency_mismatch_quarantines_no_change ______
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_currency_mismatch_quarant0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_currency_mismatch_quarant0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_currency_mismatch_quarant0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_currency_mismatch_quarant0\test.db
+_______ ERROR at teardown of test_wrong_order_reference_rejected_no_txn _______
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_wrong_order_reference_rej0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_wrong_order_reference_rej0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_wrong_order_reference_rej0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_wrong_order_reference_rej0\test.db
+_______ ERROR at teardown of test_provider_txn_id_mismatch_quarantines ________
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_provider_txn_id_mismatch_0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_provider_txn_id_mismatch_0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_provider_txn_id_mismatch_0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_provider_txn_id_mismatch_0\test.db
+---------------------------- Captured log teardown ----------------------------
+ERROR    sqlalchemy.pool.impl.AsyncAdaptedQueuePool:base.py:1108 The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000230AA81BDD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+________ ERROR at teardown of test_duplicate_webhook_no_double_effect _________
+
+tmp_path = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_duplicate_webhook_no_doub0')
+
+    @pytest.fixture()
+    def test_db(tmp_path):
+        """Per-test isolated SQLite database + app dependency overrides.
+    
+        The FastAPI app routes every request through this isolated engine for
+        the lifetime of the test.  No test touches the production database and
+        no test sees another test's rows.
+        """
+        db_path = tmp_path / "test.db"
+    
+        # --- per-test SQLite engine: one Database over the isolated file -------
+        database = Database(db_path)  # engine URL resolves to this exact file
+        asyncio.get_event_loop().run_until_complete(database.init_db(create_tables=True))
+        engine = database.engine
+        session_factory = database.session_factory
+    
+        async def _get_test_session() -> AsyncSession:
+            """Return one session per test from the isolated engine (awaited by FastAPI).
+    
+            This is a plain async function, not an async-context-manager instance
+            and not a coroutine object: FastAPI profiles the dependency once, and
+            it must be a parameterless coroutine that yields the session value
+            itself for every ``Depends(_session)`` / ``Depends(api.payment._session)``
+            inside the payment routes. Wrapping the factory in ``@asynccontextmanager``
+            would make FastAPI profile the wrapper's bound ``__call__`` as a
+            callable with a required ``func`` query parameter, breaking EVERY
+            startup route with a 422 "Field required" response (see
+            docs/final-audit-report.md). Calling the function here (instead of
+            referencing it) would hand FastAPI a coroutine object and break
+            dependency profiling the same way.
+            """
+            async with session_factory() as session:
+                return session
+    
+        override = _get_test_session
+        app.dependency_overrides[_session] = override
+        app.dependency_overrides[payment_session] = override
+    
+        _seed_base_database(db_path)
+    
+        print(f"[conftest] isolated db for this test: {db_path}", flush=True)
+        yield db_path
+    
+        # --- teardown in exact order: overrides -> engine -> gc -> drain -> unlink
+        app.dependency_overrides.pop(_session, None)
+        app.dependency_overrides.pop(payment_session, None)
+        # Engine.dispose() on a SQLA 2.1+ async engine is a coroutine that must
+        # be awaited, otherwise the pool (and its file handle) is never released
+        # and unlink() fails with WinError 32.
+        asyncio.get_event_loop().run_until_complete(engine.dispose())
+        gc.collect()
+        # The async sqlite worker threads need ~0.3s to release the file handle
+        # before the temporary database file can be unlinked on Windows.
+        time.sleep(0.3)
+>       db_path.unlink(missing_ok=True)
+
+tests\conftest.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_duplicate_webhook_no_doub0/test.db')
+missing_ok = True
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Lenovo\\AppData\\Local\\Temp\\pytest-of-Lenovo\\pytest-534\\test_duplicate_webhook_no_doub0\\test.db'
+
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\pathlib.py:1147: PermissionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_duplicate_webhook_no_doub0\test.db
+================================== FAILURES ===================================
+______________ test_valid_webhook_accepts_and_grants_entitlement ______________
+
+client = <starlette.testclient.TestClient object at 0x00000230A7ED0750>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_valid_webhook_accepts_and0/test.db')
+
+    def test_valid_webhook_accepts_and_grants_entitlement(client, test_db):
+>       r = _post(client, raw_body=json.dumps(VALID_PAYLOAD))
+
+tests\test_d3_webhook_business_validation.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_d3_webhook_business_validation.py:133: in _post
+    return client.post("/api/payment/webhook", json=payload)
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+payload = WebhookIn(raw_body='{"event": "payment.success", "order_ref": "SIM-ORDER-882111", "amount": 25000, "currency": "IDR", "status": "CHARGED", "txn_id": "SIM-TXN-882111"}', signature=None, provider=None)
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x00000230A8952190>
+
+    @router.post("/webhook", dependencies=[Depends(require_operator)])
+    async def payment_webhook(payload: WebhookIn, session: AsyncSession = Depends(_session)):
+        """Gateway webhook entry point (master spec S5 steps 6-8, 10-12).
+    
+        Signature verified -> event dispatched to the payment-lifecycle policy
+        -> provider event recorded (idempotent).  D1 expired/failed/cancelled
+        states are now first-class: closed/paid payments never become paid
+        again from a webhook, and expired payments can be recovered only via
+        the explicit reconcile/manual-review path.  The customer's confirmation
+        button never triggers these code paths directly.
+        """
+        body_bytes = payload.raw_body.encode("utf-8")
+        provider = list_providers()[0]  # sandbox provider (offline fallback)
+    
+        if payload.signature is not None and not provider.verify_signature(
+                body_bytes, payload.signature):
+            raise HTTPException(401, detail="Webhook signature verification failed")
+    
+        try:
+            event = provider.parse_webhook(body_bytes, payload.signature)
+        except Exception as exc:  # pragma: no cover - provider parse bug
+            raise HTTPException(422, detail=f"Webhook unparseable: {exc}") from exc
+    
+        # Idempotency: the same event must never act twice.
+        already = (
+            await session.execute(
+                text("SELECT id FROM payment_events "
+                     "WHERE order_ref = :or_ AND event_type = :et_"),
+                {"or_": event.order_ref, "et_": event.event_type})
+            ).scalar_one_or_none()
+        if already is not None:
+            return WebhookOut(received_at=_utcnow(), order_ref=event.order_ref,
+                              result="duplicate", message="webhook already applied",
+                              events=[])
+    
+        # D3.1 server-side business validation of the provider event.
+        # Signature verification alone is not sufficient: the order reference,
+        # provider transaction id, expected/actual amounts, currency, provider
+        # identity and status compatibility are validated here. Mismatched events
+        # are recorded (accepted/rejected/quarantined) and never dispatched, so an
+        # invalid event cannot mutate payment status.
+        payload_dict = event.payload
+        if isinstance(event.payload, str):
+            try:
+                payload_dict = json.loads(event.payload)
+            except (ValueError, TypeError):
+                payload_dict = {}
+>       outcome = validate_webhook_event(txn, event, payload_dict, session)
+E       NameError: name 'txn' is not defined
+
+src\api\payment.py:425: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_valid_webhook_accepts_and0\test.db
+---------------------------- Captured stderr setup ----------------------------
+15:18:55 | INFO     | xinoobie.api.auth | Seeded default admin user 'admin' (change password!)
+______________ test_amount_mismatch_quarantines_no_state_change _______________
+
+client = <starlette.testclient.TestClient object at 0x00000230AA3C8250>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_amount_mismatch_quarantin0/test.db')
+
+    def test_amount_mismatch_quarantines_no_state_change(client, test_db):
+        payload = dict(VALID_PAYLOAD, amount=10000)
+>       r = _post(client, raw_body=json.dumps(payload))
+
+tests\test_d3_webhook_business_validation.py:153: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_d3_webhook_business_validation.py:133: in _post
+    return client.post("/api/payment/webhook", json=payload)
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+payload = WebhookIn(raw_body='{"event": "payment.success", "order_ref": "SIM-ORDER-882111", "amount": 10000, "currency": "IDR", "status": "CHARGED", "txn_id": "SIM-TXN-882111"}', signature=None, provider=None)
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x00000230A8441610>
+
+    @router.post("/webhook", dependencies=[Depends(require_operator)])
+    async def payment_webhook(payload: WebhookIn, session: AsyncSession = Depends(_session)):
+        """Gateway webhook entry point (master spec S5 steps 6-8, 10-12).
+    
+        Signature verified -> event dispatched to the payment-lifecycle policy
+        -> provider event recorded (idempotent).  D1 expired/failed/cancelled
+        states are now first-class: closed/paid payments never become paid
+        again from a webhook, and expired payments can be recovered only via
+        the explicit reconcile/manual-review path.  The customer's confirmation
+        button never triggers these code paths directly.
+        """
+        body_bytes = payload.raw_body.encode("utf-8")
+        provider = list_providers()[0]  # sandbox provider (offline fallback)
+    
+        if payload.signature is not None and not provider.verify_signature(
+                body_bytes, payload.signature):
+            raise HTTPException(401, detail="Webhook signature verification failed")
+    
+        try:
+            event = provider.parse_webhook(body_bytes, payload.signature)
+        except Exception as exc:  # pragma: no cover - provider parse bug
+            raise HTTPException(422, detail=f"Webhook unparseable: {exc}") from exc
+    
+        # Idempotency: the same event must never act twice.
+        already = (
+            await session.execute(
+                text("SELECT id FROM payment_events "
+                     "WHERE order_ref = :or_ AND event_type = :et_"),
+                {"or_": event.order_ref, "et_": event.event_type})
+            ).scalar_one_or_none()
+        if already is not None:
+            return WebhookOut(received_at=_utcnow(), order_ref=event.order_ref,
+                              result="duplicate", message="webhook already applied",
+                              events=[])
+    
+        # D3.1 server-side business validation of the provider event.
+        # Signature verification alone is not sufficient: the order reference,
+        # provider transaction id, expected/actual amounts, currency, provider
+        # identity and status compatibility are validated here. Mismatched events
+        # are recorded (accepted/rejected/quarantined) and never dispatched, so an
+        # invalid event cannot mutate payment status.
+        payload_dict = event.payload
+        if isinstance(event.payload, str):
+            try:
+                payload_dict = json.loads(event.payload)
+            except (ValueError, TypeError):
+                payload_dict = {}
+>       outcome = validate_webhook_event(txn, event, payload_dict, session)
+E       NameError: name 'txn' is not defined
+
+src\api\payment.py:425: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_amount_mismatch_quarantin0\test.db
+________________ test_currency_mismatch_quarantines_no_change _________________
+
+client = <starlette.testclient.TestClient object at 0x00000230AA98CB90>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_currency_mismatch_quarant0/test.db')
+
+    def test_currency_mismatch_quarantines_no_change(client, test_db):
+        payload = dict(VALID_PAYLOAD, currency="USD")
+>       r = _post(client, raw_body=json.dumps(payload))
+
+tests\test_d3_webhook_business_validation.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_d3_webhook_business_validation.py:133: in _post
+    return client.post("/api/payment/webhook", json=payload)
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+payload = WebhookIn(raw_body='{"event": "payment.success", "order_ref": "SIM-ORDER-882111", "amount": 25000, "currency": "USD", "status": "CHARGED", "txn_id": "SIM-TXN-882111"}', signature=None, provider=None)
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x00000230A8C3DB50>
+
+    @router.post("/webhook", dependencies=[Depends(require_operator)])
+    async def payment_webhook(payload: WebhookIn, session: AsyncSession = Depends(_session)):
+        """Gateway webhook entry point (master spec S5 steps 6-8, 10-12).
+    
+        Signature verified -> event dispatched to the payment-lifecycle policy
+        -> provider event recorded (idempotent).  D1 expired/failed/cancelled
+        states are now first-class: closed/paid payments never become paid
+        again from a webhook, and expired payments can be recovered only via
+        the explicit reconcile/manual-review path.  The customer's confirmation
+        button never triggers these code paths directly.
+        """
+        body_bytes = payload.raw_body.encode("utf-8")
+        provider = list_providers()[0]  # sandbox provider (offline fallback)
+    
+        if payload.signature is not None and not provider.verify_signature(
+                body_bytes, payload.signature):
+            raise HTTPException(401, detail="Webhook signature verification failed")
+    
+        try:
+            event = provider.parse_webhook(body_bytes, payload.signature)
+        except Exception as exc:  # pragma: no cover - provider parse bug
+            raise HTTPException(422, detail=f"Webhook unparseable: {exc}") from exc
+    
+        # Idempotency: the same event must never act twice.
+        already = (
+            await session.execute(
+                text("SELECT id FROM payment_events "
+                     "WHERE order_ref = :or_ AND event_type = :et_"),
+                {"or_": event.order_ref, "et_": event.event_type})
+            ).scalar_one_or_none()
+        if already is not None:
+            return WebhookOut(received_at=_utcnow(), order_ref=event.order_ref,
+                              result="duplicate", message="webhook already applied",
+                              events=[])
+    
+        # D3.1 server-side business validation of the provider event.
+        # Signature verification alone is not sufficient: the order reference,
+        # provider transaction id, expected/actual amounts, currency, provider
+        # identity and status compatibility are validated here. Mismatched events
+        # are recorded (accepted/rejected/quarantined) and never dispatched, so an
+        # invalid event cannot mutate payment status.
+        payload_dict = event.payload
+        if isinstance(event.payload, str):
+            try:
+                payload_dict = json.loads(event.payload)
+            except (ValueError, TypeError):
+                payload_dict = {}
+>       outcome = validate_webhook_event(txn, event, payload_dict, session)
+E       NameError: name 'txn' is not defined
+
+src\api\payment.py:425: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_currency_mismatch_quarant0\test.db
+_________________ test_wrong_order_reference_rejected_no_txn __________________
+
+client = <starlette.testclient.TestClient object at 0x00000230AA81A510>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_wrong_order_reference_rej0/test.db')
+
+    def test_wrong_order_reference_rejected_no_txn(client, test_db):
+        payload = dict(VALID_PAYLOAD, order_ref="SIM-ORDER-99999")
+>       r = _post(client, raw_body=json.dumps(payload))
+
+tests\test_d3_webhook_business_validation.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_d3_webhook_business_validation.py:133: in _post
+    return client.post("/api/payment/webhook", json=payload)
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+payload = WebhookIn(raw_body='{"event": "payment.success", "order_ref": "SIM-ORDER-99999", "amount": 25000, "currency": "IDR", "status": "CHARGED", "txn_id": "SIM-TXN-882111"}', signature=None, provider=None)
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x00000230A8C53390>
+
+    @router.post("/webhook", dependencies=[Depends(require_operator)])
+    async def payment_webhook(payload: WebhookIn, session: AsyncSession = Depends(_session)):
+        """Gateway webhook entry point (master spec S5 steps 6-8, 10-12).
+    
+        Signature verified -> event dispatched to the payment-lifecycle policy
+        -> provider event recorded (idempotent).  D1 expired/failed/cancelled
+        states are now first-class: closed/paid payments never become paid
+        again from a webhook, and expired payments can be recovered only via
+        the explicit reconcile/manual-review path.  The customer's confirmation
+        button never triggers these code paths directly.
+        """
+        body_bytes = payload.raw_body.encode("utf-8")
+        provider = list_providers()[0]  # sandbox provider (offline fallback)
+    
+        if payload.signature is not None and not provider.verify_signature(
+                body_bytes, payload.signature):
+            raise HTTPException(401, detail="Webhook signature verification failed")
+    
+        try:
+            event = provider.parse_webhook(body_bytes, payload.signature)
+        except Exception as exc:  # pragma: no cover - provider parse bug
+            raise HTTPException(422, detail=f"Webhook unparseable: {exc}") from exc
+    
+        # Idempotency: the same event must never act twice.
+        already = (
+            await session.execute(
+                text("SELECT id FROM payment_events "
+                     "WHERE order_ref = :or_ AND event_type = :et_"),
+                {"or_": event.order_ref, "et_": event.event_type})
+            ).scalar_one_or_none()
+        if already is not None:
+            return WebhookOut(received_at=_utcnow(), order_ref=event.order_ref,
+                              result="duplicate", message="webhook already applied",
+                              events=[])
+    
+        # D3.1 server-side business validation of the provider event.
+        # Signature verification alone is not sufficient: the order reference,
+        # provider transaction id, expected/actual amounts, currency, provider
+        # identity and status compatibility are validated here. Mismatched events
+        # are recorded (accepted/rejected/quarantined) and never dispatched, so an
+        # invalid event cannot mutate payment status.
+        payload_dict = event.payload
+        if isinstance(event.payload, str):
+            try:
+                payload_dict = json.loads(event.payload)
+            except (ValueError, TypeError):
+                payload_dict = {}
+>       outcome = validate_webhook_event(txn, event, payload_dict, session)
+E       NameError: name 'txn' is not defined
+
+src\api\payment.py:425: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_wrong_order_reference_rej0\test.db
+__________________ test_provider_txn_id_mismatch_quarantines __________________
+
+client = <starlette.testclient.TestClient object at 0x00000230AA938410>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_provider_txn_id_mismatch_0/test.db')
+
+    def test_provider_txn_id_mismatch_quarantines(client, test_db):
+        _seed(test_db)
+        con = sqlite3.connect(test_db)
+>       con.execute(
+            "UPDATE transactions SET provider_transaction_id = 'SIM-TXN-EXACT' "
+            "WHERE id = 900")
+E       sqlite3.OperationalError: no such column: provider_transaction_id
+
+tests\test_d3_webhook_business_validation.py:192: OperationalError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_provider_txn_id_mismatch_0\test.db
+___________________ test_duplicate_webhook_no_double_effect ___________________
+
+client = <starlette.testclient.TestClient object at 0x00000230AA81B2D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-534/test_duplicate_webhook_no_doub0/test.db')
+
+    def test_duplicate_webhook_no_double_effect(client, test_db):
+        raw = json.dumps(VALID_PAYLOAD)
+>       r1 = _post(client, raw_body=raw, signature=None)
+
+tests\test_d3_webhook_business_validation.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_d3_webhook_business_validation.py:133: in _post
+    return client.post("/api/payment/webhook", json=payload)
+venv2\Lib\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+venv2\Lib\site-packages\starlette\testclient.py:518: in request
+    return super().request(
+venv2\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+venv2\Lib\site-packages\httpx\_client.py:928: in send
+    raise exc
+venv2\Lib\site-packages\httpx\_client.py:922: in send
+    response.read()
+venv2\Lib\site-packages\httpx\_models.py:881: in read
+    self._content = b"".join(self.iter_bytes())
+venv2\Lib\site-packages\httpx\_models.py:897: in iter_bytes
+    for raw_bytes in self.iter_raw():
+venv2\Lib\site-packages\httpx\_models.py:951: in iter_raw
+    for raw_stream_bytes in self.stream:
+venv2\Lib\site-packages\httpx\_client.py:153: in __iter__
+    for chunk in self._stream:
+venv2\Lib\site-packages\starlette\testclient.py:384: in iter_body
+    exit_stack.close()
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:609: in close
+    self.__exit__(None, None, None)
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:601: in __exit__
+    raise exc_details[1]
+C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\contextlib.py:586: in __exit__
+    if cb(*exc_details):
+venv2\Lib\site-packages\starlette\testclient.py:399: in close_app
+    raise exception
+venv2\Lib\site-packages\anyio\from_thread.py:272: in _call_func
+    retval = await retval_or_awaitable
+venv2\Lib\site-packages\starlette\testclient.py:366: in run_app
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\applications.py:1224: in __call__
+    await super().__call__(scope, receive, send)
+venv2\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+venv2\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+venv2\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\_body_limit.py:80: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+venv2\Lib\site-packages\starlette\routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:2929: in app
+    await route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1916: in handle
+    await self.original_router.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:3015: in handle
+    await included_router._handle_selected(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1945: in _handle_selected
+    await original_route.handle(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:1373: in handle
+    await effective_context.app(scope, receive, send)
+venv2\Lib\site-packages\fastapi\routing.py:175: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+venv2\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+venv2\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+venv2\Lib\site-packages\fastapi\routing.py:161: in app
+    response = await f(request)
+venv2\Lib\site-packages\fastapi\routing.py:762: in app
+    raw_response = await run_endpoint_function(
+venv2\Lib\site-packages\fastapi\routing.py:381: in run_endpoint_function
+    return await dependant.call(**values)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+payload = WebhookIn(raw_body='{"event": "payment.success", "order_ref": "SIM-ORDER-882111", "amount": 25000, "currency": "IDR", "status": "CHARGED", "txn_id": "SIM-TXN-882111"}', signature=None, provider=None)
+session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x00000230AA68A890>
+
+    @router.post("/webhook", dependencies=[Depends(require_operator)])
+    async def payment_webhook(payload: WebhookIn, session: AsyncSession = Depends(_session)):
+        """Gateway webhook entry point (master spec S5 steps 6-8, 10-12).
+    
+        Signature verified -> event dispatched to the payment-lifecycle policy
+        -> provider event recorded (idempotent).  D1 expired/failed/cancelled
+        states are now first-class: closed/paid payments never become paid
+        again from a webhook, and expired payments can be recovered only via
+        the explicit reconcile/manual-review path.  The customer's confirmation
+        button never triggers these code paths directly.
+        """
+        body_bytes = payload.raw_body.encode("utf-8")
+        provider = list_providers()[0]  # sandbox provider (offline fallback)
+    
+        if payload.signature is not None and not provider.verify_signature(
+                body_bytes, payload.signature):
+            raise HTTPException(401, detail="Webhook signature verification failed")
+    
+        try:
+            event = provider.parse_webhook(body_bytes, payload.signature)
+        except Exception as exc:  # pragma: no cover - provider parse bug
+            raise HTTPException(422, detail=f"Webhook unparseable: {exc}") from exc
+    
+        # Idempotency: the same event must never act twice.
+        already = (
+            await session.execute(
+                text("SELECT id FROM payment_events "
+                     "WHERE order_ref = :or_ AND event_type = :et_"),
+                {"or_": event.order_ref, "et_": event.event_type})
+            ).scalar_one_or_none()
+        if already is not None:
+            return WebhookOut(received_at=_utcnow(), order_ref=event.order_ref,
+                              result="duplicate", message="webhook already applied",
+                              events=[])
+    
+        # D3.1 server-side business validation of the provider event.
+        # Signature verification alone is not sufficient: the order reference,
+        # provider transaction id, expected/actual amounts, currency, provider
+        # identity and status compatibility are validated here. Mismatched events
+        # are recorded (accepted/rejected/quarantined) and never dispatched, so an
+        # invalid event cannot mutate payment status.
+        payload_dict = event.payload
+        if isinstance(event.payload, str):
+            try:
+                payload_dict = json.loads(event.payload)
+            except (ValueError, TypeError):
+                payload_dict = {}
+>       outcome = validate_webhook_event(txn, event, payload_dict, session)
+E       NameError: name 'txn' is not defined
+
+src\api\payment.py:425: NameError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-534\test_duplicate_webhook_no_doub0\test.db
+============================== warnings summary ===============================
+tests\test_d3_webhook_business_validation.py:29
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:29: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x00000230AA81BDD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement
+FAILED tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change
+FAILED tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change
+FAILED tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn
+FAILED tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines
+FAILED tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+ERROR tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement
+ERROR tests/test_d3_webhook_business_validation.py::test_amount_mismatch_quarantines_no_state_change
+ERROR tests/test_d3_webhook_business_validation.py::test_currency_mismatch_quarantines_no_change
+ERROR tests/test_d3_webhook_business_validation.py::test_wrong_order_reference_rejected_no_txn
+ERROR tests/test_d3_webhook_business_validation.py::test_provider_txn_id_mismatch_quarantines
+ERROR tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+============= 6 failed, 1 passed, 2 warnings, 6 errors in 14.37s ==============

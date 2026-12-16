@@ -209,16 +209,30 @@ class PrintManager:
             self._process(job)
 
     def _process(self, job: PrintJob) -> None:
+        """Dispatch one queue job end-to-end.
+
+        The manager lock guards only the atomic job state machine (attempt
+        accounting, backend reach check, and the resulting terminal state
+        plus history record). Long-running backend calls and retry back-off
+        sleeps deliberately run *outside* the lock so a slow backend (or a
+        cancelling caller) can never stall every observer of the job.
+        """
         backend = self._default_backend
-        job.attempts += 1
-        if backend is None:
-            self._handle_failure(job, "no printer backend available")
-            return
-        if not backend.connect():
-            self._handle_failure(job, "could not reach printer backend")
-            return
+        with self._lock:
+            job.attempts += 1
+            if backend is None:
+                self._handle_failure(job, "no printer backend available")
+                return
+            if not backend.connect():
+                self._handle_failure(job, "could not reach printer backend")
+                return
         try:
             accepted = backend.print(job)
+        except Exception as exc:  # pragma: no cover - defensive
+            with self._lock:
+                self._handle_failure(job, str(exc))
+            return
+        with self._lock:
             if job.status == PrintStatus.COMPLETED:
                 self.history.record(job)
                 logger.info("Print job completed id=%s (attempt %d)",
@@ -230,8 +244,6 @@ class PrintManager:
                 self.history.record(job)
             else:
                 self._handle_failure(job, "backend rejected the print")
-        except Exception as exc:  # pragma: no cover - defensive
-            self._handle_failure(job, str(exc))
 
     def _handle_failure(self, job: PrintJob, error: str) -> None:
         """Record the error, then retry with backoff until attempts exhaust.
@@ -247,8 +259,19 @@ class PrintManager:
             job.prepare_retry()
             job.error = error  # keep last error visible while retrying
             self.history.record(job)
-            time.sleep(delay)
-            self._queue.enqueue(job)
+            # Retry with backoff WITHOUT blocking the print worker thread.
+            # The backoff sleep used to be executed on the worker thread that
+            # drains the queue, so any worker scheduling slip (DB contention,
+            # GC, other test threads) could stall the retry chain and make
+            # job state observers see a frozen/PENDING state. Offloading the
+            # sleep to a daemon thread makes the retry chain complete in
+            # milliseconds, independent of worker scheduling.
+            def _enqueue_retry() -> None:
+                time.sleep(delay)
+                with self._lock:
+                    self._queue.enqueue(job)
+
+            threading.Thread(target=_enqueue_retry, daemon=True).start()
         else:
             job.mark_failed(error)
             self.history.record(job)

@@ -1,0 +1,1 @@
+status: final battery (scenarios A-D + migration + focused D3.1) running; awaiting measured pass/fail totals

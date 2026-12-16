@@ -1,0 +1,61 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 14 items
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_closes_pending_payment PASSED [  7%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_webhook_is_idempotent PASSED [ 14%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement PASSED [ 21%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states PASSED [ 28%]
+tests/test_payment_closed_terminal_lifecycle.py::TestFailedTerminal::test_failed_closes_pending_payment PASSED [ 35%]
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled PASSED [ 42%]
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_then_closed_event_does_not_downgrade PASSED [ 50%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change PASSED [ 57%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_failed_event_recorded_without_state_change PASSED [ 64%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_expired_then_cancelled_late_recorded PASSED [ 71%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_cancelled_then_expired_late_recorded PASSED [ 78%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_paid_then_closed_event_does_not_downgrade PASSED [ 85%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_expired_first_then_failed_late_recorded PASSED [ 92%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_failed_first_then_expired_late_recorded PASSED [100%]
+
+============================== warnings summary ===============================
+tests\test_payment_closed_terminal_lifecycle.py:23
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_payment_closed_terminal_lifecycle.py:23: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_webhook_is_idempotent
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A225C5310>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A226B4A50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A225C7350>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A2268EF50>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A226DF890>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A226484D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x0000026A225C07D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 14 passed, 8 warnings in 19.74s =======================

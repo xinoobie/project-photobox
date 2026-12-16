@@ -1,0 +1,49 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 14 items / 7 deselected / 7 selected
+
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled PASSED [ 14%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change PASSED [ 28%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_failed_event_recorded_without_state_change PASSED [ 42%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_expired_then_cancelled_late_recorded PASSED [ 57%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_cancelled_then_expired_late_recorded PASSED [ 71%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_expired_first_then_failed_late_recorded FAILED [ 85%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_failed_first_then_expired_late_recorded FAILED [100%]
+
+================================== FAILURES ===================================
+____ TestD1ExpiredInteraction.test_expired_first_then_failed_late_recorded ____
+tests\test_payment_closed_terminal_lifecycle.py:247: in test_expired_first_then_failed_late_recorded
+    txn, _, ent, notes, rows = _dump(test_db)
+E   ValueError: not enough values to unpack (expected 5, got 4)
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-520\test_expired_first_then_failed0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:05:33 | INFO     | xinoobie.api.payment | Payment 900 marked EXPIRED (event=payment.expired, order_ref=SIM-ORDER-882111, txn=900)
+14:05:33 | WARNING  | xinoobie.api.payment | Late payment event payment.failed for transaction 900 (status=expired, order_ref=SIM-ORDER-882111) - no state change
+____ TestD1ExpiredInteraction.test_failed_first_then_expired_late_recorded ____
+tests\test_payment_closed_terminal_lifecycle.py:256: in test_failed_first_then_expired_late_recorded
+    txn, _, ent, notes, rows = _dump(test_db)
+E   ValueError: not enough values to unpack (expected 5, got 4)
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-520\test_failed_first_then_expired0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:05:35 | INFO     | xinoobie.api.payment | Payment 900 marked FAILED (event=payment.failed, order_ref=SIM-ORDER-882111, txn=900)
+14:05:35 | WARNING  | xinoobie.api.payment | Late payment event payment.expired for transaction 900 (status=failed, order_ref=SIM-ORDER-882111) - no state change
+============================== warnings summary ===============================
+tests\test_payment_closed_terminal_lifecycle.py:23
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_payment_closed_terminal_lifecycle.py:23: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_expired_first_then_failed_late_recorded
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_failed_first_then_expired_late_recorded
+============ 2 failed, 5 passed, 7 deselected, 1 warning in 10.56s ============

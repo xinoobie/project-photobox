@@ -1,0 +1,69 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F...F......F                                                             [100%]
+================================== FAILURES ===================================
+__ TestMigrationFreshDatabase.test_neither_inline_unique_nor_duplicate_block __
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x0000022AC3679E90>
+fresh_db = (<database.database.Database object at 0x0000022AC3AD7FD0>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-574/test_neither_inline_unique_nor0/fresh.db'))
+
+    def test_neither_inline_unique_nor_duplicate_block(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        cols = {r[1] for r in con.execute("PRAGMA table_info(payment_events)")}
+>       assert "order_ref" in cols and "validation_status" not in cols
+E       AssertionError: assert ('order_ref' in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...} and 'validation_status' not in {'event_type', 'id', 'order_ref', 'payload', 'payment_status', 'provider_amount', ...})
+
+tests\test_d31_migration.py:116: AssertionError
+________________ TestMigrationFreshDatabase.test_no_table_wipe ________________
+
+self = <tests.test_d31_migration.TestMigrationFreshDatabase object at 0x0000022AC3AC3AD0>
+fresh_db = (<database.database.Database object at 0x0000022AC3C32310>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-574/test_no_table_wipe0/fresh.db'))
+
+    def test_no_table_wipe(self, fresh_db):
+        database, db_path = fresh_db
+        con = sqlite3.connect(db_path)
+        tables = {r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")}
+        con.close()
+>       assert tables >= {"roles", "users", "packages", "sessions",
+                          "transactions", "payments", "entitlements",
+                          "payment_events", "log_events"}
+E       AssertionError: assert {'activity_lo...'frames', ...} >= {'entitlement... 'roles', ...}
+E         
+E         Extra items in the right set:
+E         'log_events'
+E         'payments'
+
+tests\test_d31_migration.py:198: AssertionError
+______ TestMigrationExistingDatabase.test_repeat_migration_is_idempotent ______
+
+self = <tests.test_d31_migration.TestMigrationExistingDatabase object at 0x0000022AC3AD5FD0>
+existing_db = (<database.database.Database object at 0x0000022AC3C52A50>, WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-574/test_repeat_migration_is_idemp0/legacy.db'))
+
+    def test_repeat_migration_is_idempotent(self, existing_db):
+        database, db_path = existing_db
+        loop = __import__("asyncio").get_event_loop()
+        loop.run_until_complete(database.init_db(create_tables=True))
+        loop.run_until_complete(database.init_db(create_tables=True))
+        con = sqlite3.connect(db_path)
+        n = con.execute("SELECT COUNT(*) FROM payment_events").fetchone()[0]
+        con.close()
+>       assert n == 4
+E       assert 5 == 4
+
+tests\test_d31_migration.py:282: AssertionError
+============================== warnings summary ===============================
+tests\test_d31_migration.py:26
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_migration.py:26: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_neither_inline_unique_nor_duplicate_block
+FAILED tests/test_d31_migration.py::TestMigrationFreshDatabase::test_no_table_wipe
+FAILED tests/test_d31_migration.py::TestMigrationExistingDatabase::test_repeat_migration_is_idempotent
+3 failed, 9 passed, 1 warning in 7.51s

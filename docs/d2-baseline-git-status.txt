@@ -1,0 +1,33 @@
+ M config/config.json
+ M src/api/main.py
+ M src/database/database.py
+ M src/database/models.py
+ M src/database/schema.sql
+ M src/payment_engine/__init__.py
+ M src/printing_engine/printer_manager.py
+ M tests/conftest.py
+ M tests/test_api.py
+?? docs/d1-closure-report.md
+?? docs/d1-code-review-report.md
+?? docs/d1-probe-contract-investigation.md
+?? docs/d1-reconciliation-report.md
+?? docs/d2-baseline-git-status.txt
+?? docs/final-audit-report.md
+?? docs/midtrans-sandbox-preintegration-check.md
+?? docs/payment-entitlement-integration.md
+?? docs/payment-lifecycle-remediation-plan.md
+?? docs/pr-pbr-0-payment-lifecycle-remediation-report.md
+?? docs/printing-race-stabilization-report.md
+?? docs/qris-sandbox-readiness-report.md
+?? scripts/d1gate_final.py
+?? scripts/d1gate_probe.py
+?? scripts/d1recon_clean.py
+?? scripts/d1step_probe.py
+?? scripts/d1target_final.py
+?? scripts/d1target_probe.py
+?? src/api/payment.py
+?? src/payment_engine/client.py
+?? src/payment_engine/engine.py
+?? src/payment_engine/providers.py
+?? tests/test_payment_api.py
+?? tests/test_payment_expired_lifecycle.py

@@ -1,0 +1,9 @@
+D3.1 idempotency — acceptance runs in progress (parallel):
+- test_d31_idempotency_scenarios.py + test_d31_migration.py + focused D3.1
+  (~24s elapsed, expected ~18-30s)
+- full regression suite tests/ (expected ~60-120s)
+
+After the measured totals arrive, the four required docs (fix / test evidence /
+migration / residual risk) will be finalised with those exact numbers, and this
+status file updated. No numbers quoted below are claims — they will be the
+run outputs themselves.

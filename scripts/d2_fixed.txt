@@ -1,0 +1,241 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.3, pluggy-1.7.0 -- D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Scripts\python.exe
+rootdir: D:\PERCODINGAN AI\Xinoobie-Photobooth
+plugins: anyio-4.16.0, asyncio-1.2.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 14 items
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_closes_pending_payment PASSED [  7%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_webhook_is_idempotent PASSED [ 14%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement PASSED [ 21%]
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states PASSED [ 28%]
+tests/test_payment_closed_terminal_lifecycle.py::TestFailedTerminal::test_failed_closes_pending_payment PASSED [ 35%]
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled FAILED [ 42%]
+tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_then_closed_event_does_not_downgrade PASSED [ 50%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change FAILED [ 57%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_failed_event_recorded_without_state_change FAILED [ 64%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_expired_then_cancelled_late_recorded FAILED [ 71%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_cancelled_then_expired_late_recorded FAILED [ 78%]
+tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_paid_then_closed_event_does_not_downgrade FAILED [ 85%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_expired_first_then_failed_late_recorded FAILED [ 92%]
+tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_failed_first_then_expired_late_recorded FAILED [100%]
+
+================================== FAILURES ===================================
+______ TestPaidNeverDowngraded.test_paid_is_not_downgraded_to_cancelled _______
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestPaidNeverDowngraded object at 0x000002B5DACA57D0>
+client = <starlette.testclient.TestClient object at 0x000002B5DC0F5850>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_paid_is_not_downgraded_to0/test.db')
+
+    def test_paid_is_not_downgraded_to_cancelled(self, client, test_db):
+        _seed_payment_data(test_db)
+        # first-committed success: PAID + entitlement
+        r1 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        assert r1.status_code == 200
+        txn, sess, ent, rows1 = _dump(test_db)
+        assert txn == "paid" and ent == 1 and len(rows1) == 1
+        # a later CANCELLED event must not close the payment
+        r2 = _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        assert r2.status_code == 200
+        txn2, sess2, ent2, rows2 = _dump(test_db)
+        assert txn2 == "paid" and sess2 == "ready" and ent2 == 1
+        assert rows2[0] == rows1[0] and len(rows2) == 2
+        notes = _dump_txn_notes(test_db)
+        assert "late_payment_exception" in notes
+>       assert "payment.cancelled" in notes
+E       AssertionError: assert 'payment.cancelled' in 'late_payment_exception'
+
+tests\test_payment_closed_terminal_lifecycle.py:177: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_paid_is_not_downgraded_to0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:04 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+14:02:04 | WARNING  | xinoobie.api.payment | Late payment event payment.cancelled for transaction 900 (status=paid, order_ref=SIM-ORDER-882111) - no state change
+_ TestLateAndDuplicateAuditTrail.test_late_cancelled_event_recorded_without_state_change _
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002B5DACA7390>
+client = <starlette.testclient.TestClient object at 0x000002B5DC1FDAD0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_late_cancelled_event_reco0/test.db')
+
+    def test_late_cancelled_event_recorded_without_state_change(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:195: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_late_cancelled_event_reco0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:07 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+14:02:07 | WARNING  | xinoobie.api.payment | Late payment ignored: payment.success for closed transaction 900 (status=cancelled, order_ref=SIM-ORDER-882111)
+_ TestLateAndDuplicateAuditTrail.test_late_failed_event_recorded_without_state_change _
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002B5DACA5290>
+client = <starlette.testclient.TestClient object at 0x000002B5DAA6E290>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_late_failed_event_recorde0/test.db')
+
+    def test_late_failed_event_recorded_without_state_change(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.failed", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:206: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_late_failed_event_recorde0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:08 | INFO     | xinoobie.api.payment | Payment 900 marked FAILED (event=payment.failed, order_ref=SIM-ORDER-882111, txn=900)
+14:02:08 | WARNING  | xinoobie.api.payment | Late payment ignored: payment.success for closed transaction 900 (status=failed, order_ref=SIM-ORDER-882111)
+__ TestLateAndDuplicateAuditTrail.test_expired_then_cancelled_late_recorded ___
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002B5DACA4850>
+client = <starlette.testclient.TestClient object at 0x000002B5DC2AF8D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_expired_then_cancelled_la0/test.db')
+
+    def test_expired_then_cancelled_late_recorded(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.expired", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:215: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_expired_then_cancelled_la0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:10 | INFO     | xinoobie.api.payment | Payment 900 marked EXPIRED (event=payment.expired, order_ref=SIM-ORDER-882111, txn=900)
+14:02:10 | WARNING  | xinoobie.api.payment | Late payment event payment.cancelled for transaction 900 (status=expired, order_ref=SIM-ORDER-882111) - no state change
+__ TestLateAndDuplicateAuditTrail.test_cancelled_then_expired_late_recorded ___
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002B5DACA6750>
+client = <starlette.testclient.TestClient object at 0x000002B5DC1CA190>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_cancelled_then_expired_la0/test.db')
+
+    def test_cancelled_then_expired_late_recorded(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.cancelled", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.expired", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:224: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_cancelled_then_expired_la0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:11 | INFO     | xinoobie.api.payment | Payment 900 marked CANCELLED (event=payment.cancelled, order_ref=SIM-ORDER-882111, txn=900)
+14:02:11 | WARNING  | xinoobie.api.payment | Late payment event payment.expired for transaction 900 (status=cancelled, order_ref=SIM-ORDER-882111) - no state change
+_ TestLateAndDuplicateAuditTrail.test_paid_then_closed_event_does_not_downgrade _
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestLateAndDuplicateAuditTrail object at 0x000002B5DACA7010>
+client = <starlette.testclient.TestClient object at 0x000002B5DC2ADD10>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_paid_then_closed_event_do1/test.db')
+
+    def test_paid_then_closed_event_does_not_downgrade(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.success", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.failed", test_db)
+        assert r2.status_code == 200
+>       txn, sess, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:233: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_paid_then_closed_event_do1\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:12 | INFO     | xinoobie.api.payment | Entitlement ENT-SIM-ORDER-882111 granted for session SEED-900 (amount 25000.00)
+14:02:12 | WARNING  | xinoobie.api.payment | Late payment event payment.failed for transaction 900 (status=paid, order_ref=SIM-ORDER-882111) - no state change
+____ TestD1ExpiredInteraction.test_expired_first_then_failed_late_recorded ____
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestD1ExpiredInteraction object at 0x000002B5DACA7B50>
+client = <starlette.testclient.TestClient object at 0x000002B5DC2F4E50>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_expired_first_then_failed0/test.db')
+
+    def test_expired_first_then_failed_late_recorded(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.expired", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.failed", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:244: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_expired_first_then_failed0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:13 | INFO     | xinoobie.api.payment | Payment 900 marked EXPIRED (event=payment.expired, order_ref=SIM-ORDER-882111, txn=900)
+14:02:13 | WARNING  | xinoobie.api.payment | Late payment event payment.failed for transaction 900 (status=expired, order_ref=SIM-ORDER-882111) - no state change
+____ TestD1ExpiredInteraction.test_failed_first_then_expired_late_recorded ____
+
+self = <tests.test_payment_closed_terminal_lifecycle.TestD1ExpiredInteraction object at 0x000002B5DAB0C890>
+client = <starlette.testclient.TestClient object at 0x000002B5DAF611D0>
+test_db = WindowsPath('C:/Users/Lenovo/AppData/Local/Temp/pytest-of-Lenovo/pytest-518/test_failed_first_then_expired0/test.db')
+
+    def test_failed_first_then_expired_late_recorded(self, client, test_db):
+        _seed_payment_data(test_db)
+        _post(client, "SIM-ORDER-882111", "payment.failed", test_db)
+        r2 = _post(client, "SIM-ORDER-882111", "payment.expired", test_db)
+        assert r2.status_code == 200
+>       txn, _, ent, notes, rows = _dump(test_db)
+E       ValueError: not enough values to unpack (expected 5, got 4)
+
+tests\test_payment_closed_terminal_lifecycle.py:253: ValueError
+---------------------------- Captured stdout setup ----------------------------
+[conftest] isolated db for this test: C:\Users\Lenovo\AppData\Local\Temp\pytest-of-Lenovo\pytest-518\test_failed_first_then_expired0\test.db
+---------------------------- Captured stderr call -----------------------------
+14:02:15 | INFO     | xinoobie.api.payment | Payment 900 marked FAILED (event=payment.failed, order_ref=SIM-ORDER-882111, txn=900)
+14:02:15 | WARNING  | xinoobie.api.payment | Late payment event payment.expired for transaction 900 (status=failed, order_ref=SIM-ORDER-882111) - no state change
+============================== warnings summary ===============================
+tests\test_payment_closed_terminal_lifecycle.py:23
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_payment_closed_terminal_lifecycle.py:23: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_webhook_is_idempotent
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC0CCBD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC149210>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC0D4CD0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_cancelled_grants_no_entitlement
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC18D690>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC1C8F90>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC0C64D0>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+tests/test_payment_closed_terminal_lifecycle.py::TestCancelledTerminal::test_verify_and_reconcile_guard_closed_states
+  C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.11_3.11.2544.0_x64__qbz5n2kfra8p0\Lib\weakref.py:590: SAWarning: The garbage collector is trying to clean up non-checked-in connection <AdaptedConnection <aiosqlite.core.Connection object at 0x000002B5DC1CE650>>, which will be terminated.  Please ensure that SQLAlchemy pooled connections are returned to the pool explicitly, either by calling ``close()`` or by using appropriate context managers to manage their lifecycle.
+    return info.func(*info.args, **(info.kwargs or {}))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestPaidNeverDowngraded::test_paid_is_not_downgraded_to_cancelled
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_cancelled_event_recorded_without_state_change
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_late_failed_event_recorded_without_state_change
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_expired_then_cancelled_late_recorded
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_cancelled_then_expired_late_recorded
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestLateAndDuplicateAuditTrail::test_paid_then_closed_event_does_not_downgrade
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_expired_first_then_failed_late_recorded
+FAILED tests/test_payment_closed_terminal_lifecycle.py::TestD1ExpiredInteraction::test_failed_first_then_expired_late_recorded
+================== 8 failed, 6 passed, 8 warnings in 19.24s ===================

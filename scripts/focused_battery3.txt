@@ -1,0 +1,38 @@
+D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\pytest_asyncio\plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFFFFF............F.....F                                            [100%]
+================================== FAILURES ===================================
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:119: AssertionError: assert 'Provider tra... transaction)' == 'AMOUNT_MISMATCH'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:132: AssertionError: assert 'rejected' == 'accepted'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:142: AssertionError: assert 'rejected' == 'duplicate'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:156: AssertionError: assert 'rejected' == 'duplicate'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:176: AssertionError: assert 'rejected' == 'accepted'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:209: AssertionError: assert 'rejected' == 'duplicate'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:221: assert 0 == 1
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:229: AssertionError: assert 'rejected' == 'duplicate'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:258: AssertionError: NO_INTERNAL_ORDER_REF
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:271: AssertionError: assert 'rejected' == 'accepted'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:143: AssertionError: assert 'rejected' == 'accepted'
+D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d3_webhook_business_validation.py:225: AssertionError: assert (200 == 200 and 'rejected' == 'accepted'
+============================== warnings summary ===============================
+tests\test_d31_idempotency_scenarios.py:30
+  D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\test_d31_idempotency_scenarios.py:30: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_invalid_event_recorded_as_quarantine_no_state_change
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_valid_later_not_rejected_as_duplicate
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioAInvalidFirst::test_duplicate_of_valid_stays_single_effect
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioBValidFirst::test_valid_then_duplicate_then_invalid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioCMultipleInvalid::test_invalid_then_invalid_then_valid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_paid_not_downgraded_late_duplicate_stays_paid
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_no_double_entitlement_duplicate_accept
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_late_payment_success_closed_state_no_reopen
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_compatibility_signature_order_txn_amount_currency_status
+FAILED tests/test_d31_idempotency_scenarios.py::TestScenarioDRegression::test_idempotency_not_bypassed_by_quarantined_predecessor
+FAILED tests/test_d3_webhook_business_validation.py::test_valid_webhook_accepts_and_grants_entitlement
+FAILED tests/test_d3_webhook_business_validation.py::test_duplicate_webhook_no_double_effect
+12 failed, 17 passed, 1 warning in 33.59s

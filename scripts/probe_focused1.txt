@@ -1,0 +1,8 @@
+ImportError while loading conftest 'D:\PERCODINGAN AI\Xinoobie-Photobooth\tests\conftest.py'.
+tests\conftest.py:43: in <module>
+    from api.main import app, _session  # noqa: E402
+src\api\main.py:60: in <module>
+    from api.payment import router as payment_router  # noqa: E402
+src\api\payment.py:38: in <module>
+    from sqlalchemy.exc import SQLAlchemyIntegrityError
+E   ImportError: cannot import name 'SQLAlchemyIntegrityError' from 'sqlalchemy.exc' (D:\PERCODINGAN AI\Xinoobie-Photobooth\venv2\Lib\site-packages\sqlalchemy\exc.py)
